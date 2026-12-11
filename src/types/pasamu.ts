@@ -9,14 +9,37 @@ export type YearOfStudy =
 
 export type ProjectStatus = 'Approved' | 'Pending' | 'Rejected';
 
+export type ProjectStage =
+  | 'Concept'
+  | 'Work-in-Progress'
+  | 'Jury Ready'
+  | 'Final Showcase';
+
+export type UserRole = 'student' | 'lecturer';
+
+export interface UserProfile {
+  id: string;
+  role: UserRole;
+  full_name: string;
+  email: string;
+  track: Track;
+  admission_number?: string | null;
+  year_of_study?: YearOfStudy | null;
+  staff_pf_number?: string | null;
+  academic_title?: string | null;
+  created_at?: string;
+}
+
 export interface StudioProject {
   id: string;
   title: string;
   student_name: string;
   admission_number?: string | null;
+  author_id?: string | null;
   track: Track;
   year_of_study: YearOfStudy;
   course_code: string;
+  stage?: ProjectStage;
   tags: string[] | string;
   description: string;
   image_url?: string | null;
@@ -24,6 +47,44 @@ export interface StudioProject {
   status: ProjectStatus;
   studio_term?: string | null;
   created_at?: string;
+}
+
+export type UpdateCategory =
+  | 'Departmental Research'
+  | 'Studio Critique Milestone'
+  | 'Field Studio Announcement';
+
+export interface LecturerUpdate {
+  id: string;
+  author_id?: string | null;
+  lecturer_name: string;
+  academic_title?: string | null;
+  title: string;
+  category: UpdateCategory | string;
+  course_code: string;
+  track?: Track | string | null;
+  content: string;
+  created_at: string;
+  profiles?: Pick<UserProfile, 'full_name' | 'role' | 'academic_title' | 'track'> | null;
+}
+
+export type DiscussionTargetType = 'project' | 'update';
+
+export interface StudioDiscussion {
+  id: string;
+  target_type: DiscussionTargetType;
+  target_id: string;
+  author_id?: string | null;
+  body: string;
+  created_at: string;
+  author_name?: string;
+  author_role?: UserRole;
+  author_title?: string | null;
+  author_year?: YearOfStudy | null;
+  profiles?: Pick<
+    UserProfile,
+    'full_name' | 'role' | 'academic_title' | 'track' | 'year_of_study'
+  > | null;
 }
 
 export type ResourceCategory =
@@ -92,4 +153,4 @@ export interface DigitalMember {
   created_at?: string;
 }
 
-export type PortalView = 'studio' | 'vault' | 'events' | 'leadership';
+export type PortalView = 'studio' | 'updates' | 'vault' | 'events' | 'leadership';

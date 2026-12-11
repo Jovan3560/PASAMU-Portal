@@ -1,7 +1,9 @@
 import type {
   AcademicResource,
   LeadershipMember,
+  LecturerUpdate,
   PasamuEvent,
+  StudioDiscussion,
   StudioProject,
 } from '../types/pasamu';
 
@@ -16,6 +18,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     track: 'Architecture',
     year_of_study: '5th Year',
     course_code: 'ARC 501',
+    stage: 'Final Showcase',
     tags: ['Timber Tectonics', 'Lake Victoria', 'Civic Space', 'Climate Responsive'],
     description:
       'A breathable diagrid cypress timber pavilion along the Dunga shoreline in Kisumu, integrating passive cross-ventilation, solar cold-storage bays for artisanal fishers, and stepped civic wetlands that buffer seasonal lake surges.',
@@ -23,6 +26,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     exhibition_winner: true,
     status: 'Approved',
     studio_term: '2026 Annual Studio Jury',
+    created_at: '2026-11-18T10:00:00Z',
   },
   {
     id: 'proj-02',
@@ -32,6 +36,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     track: 'Urban & Regional Planning',
     year_of_study: '4th Year',
     course_code: 'URP 402',
+    stage: 'Final Showcase',
     tags: ['Transit-Oriented', 'Riparian Buffer', 'GIS Zoning', 'Kisumu County'],
     description:
       'Regional spatial framework linking Maseno, Kombewa, and Kisumu CBD through a bus rapid transit spine paired with protected riverine ecological corridors and high-density mixed-use neighborhood nodes.',
@@ -39,6 +44,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     exhibition_winner: true,
     status: 'Approved',
     studio_term: '2026 Annual Studio Jury',
+    created_at: '2026-11-20T14:30:00Z',
   },
   {
     id: 'proj-03',
@@ -48,6 +54,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     track: 'Architecture',
     year_of_study: '3rd Year',
     course_code: 'ARC 304',
+    stage: 'Jury Ready',
     tags: ['Compressed Earth', 'Vernacular', 'Student Housing', 'Passive Cooling'],
     description:
       'Low-carbon student hostel typology built from locally stabilized Kisian laterite blocks, deep cantilevered eaves, and shaded micro-climatic courtyards tuned to Lake Basin diurnal wind patterns.',
@@ -55,6 +62,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     exhibition_winner: false,
     status: 'Approved',
     studio_term: 'Semester II Studio',
+    created_at: '2026-12-01T09:15:00Z',
   },
   {
     id: 'proj-04',
@@ -64,13 +72,15 @@ export const SEED_PROJECTS: StudioProject[] = [
     track: 'Architecture',
     year_of_study: '4th Year',
     course_code: 'ARC 401',
+    stage: 'Work-in-Progress',
     tags: ['Parametric Roof', 'Stone Masonry', 'Research Lab'],
     description:
-      'An interdisciplinary botanical research commons straddling the Equator line at Maseno, utilizing dry-stacked granite Retaining cores and rainwater-harvesting butterfly roofs.',
+      'An interdisciplinary botanical research commons straddling the Equator line at Maseno, utilizing dry-stacked granite retaining cores and rainwater-harvesting butterfly roofs.',
     image_url: null,
     exhibition_winner: false,
     status: 'Approved',
     studio_term: 'Semester I Studio',
+    created_at: '2026-12-05T11:20:00Z',
   },
   {
     id: 'proj-05',
@@ -80,6 +90,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     track: 'Urban & Regional Planning',
     year_of_study: '2nd Year',
     course_code: 'URP 203',
+    stage: 'Work-in-Progress',
     tags: ['Peri-Urban', 'Market Infrastructure', 'Land Use'],
     description:
       'Tactical spatial intervention reorganizing pedestrian-freight conflict along the Kisumu–Busia highway at Luanda Market with permeable paving and decentralized waste transfer stations.',
@@ -87,6 +98,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     exhibition_winner: false,
     status: 'Approved',
     studio_term: 'Semester II Studio',
+    created_at: '2026-12-07T16:40:00Z',
   },
   {
     id: 'proj-06',
@@ -96,6 +108,7 @@ export const SEED_PROJECTS: StudioProject[] = [
     track: 'Architecture',
     year_of_study: '1st Year',
     course_code: 'ARC 102',
+    stage: 'Concept',
     tags: ['Bamboo Joinery', 'Tectonics', 'Daylighting'],
     description:
       'Foundational structural exploration of treated giant highland bamboo trusses spanning a 9-meter north-lit drafting workshop with minimal steel gusset plates.',
@@ -103,6 +116,138 @@ export const SEED_PROJECTS: StudioProject[] = [
     exhibition_winner: false,
     status: 'Approved',
     studio_term: 'Foundations Studio',
+    created_at: '2026-12-09T08:50:00Z',
+  },
+];
+
+export const SEED_PENDING_PROJECTS: StudioProject[] = [
+  {
+    id: 'proj-pending-01',
+    title: 'Nyalenda Wetland Sponge Park & Stormwater Retention Loop',
+    student_name: 'Cynthia Achieng Okoth',
+    admission_number: 'URP/00068/023',
+    track: 'Urban & Regional Planning',
+    year_of_study: '3rd Year',
+    course_code: 'URP 304',
+    stage: 'Work-in-Progress',
+    tags: ['Blue-Green Infrastructure', 'Flood Mitigation', 'Nyalenda'],
+    description:
+      'Preliminary hydro-spatial zoning proposal introducing terraced reed-bed bioswales and elevated timber boardwalks along seasonal flood channels in Nyalenda.',
+    image_url: null,
+    exhibition_winner: false,
+    status: 'Pending',
+    studio_term: 'Semester II Studio',
+    created_at: '2026-12-10T15:10:00Z',
+  },
+  {
+    id: 'proj-pending-02',
+    title: 'Kombewa Solar-Cured Timber Craft & Cooperative Workshop',
+    student_name: 'Dennis Kipchoge Rotich',
+    admission_number: 'ARC/00095/023',
+    track: 'Architecture',
+    year_of_study: '4th Year',
+    course_code: 'ARC 401',
+    stage: 'Jury Ready',
+    tags: ['Timber Tectonics', 'Craft Guild', 'Solar Thermal'],
+    description:
+      'Pre-jury structural board detailing passive solar kiln-drying bays integrated beneath a north-facing clerestory workshop roof.',
+    image_url: null,
+    exhibition_winner: false,
+    status: 'Pending',
+    studio_term: 'Semester II Studio',
+    created_at: '2026-12-10T17:45:00Z',
+  },
+];
+
+export const SEED_LECTURER_UPDATES: LecturerUpdate[] = [
+  {
+    id: 'upd-01',
+    lecturer_name: 'Dr. Tobias Omondi Onyango',
+    academic_title: 'Senior Lecturer · Urban Design & Spatial Lab Coordinator',
+    title: 'ARC 401 & URP 402 Joint Mid-Semester Pin-Up Rubric & Section Requirements',
+    category: 'Studio Critique Milestone',
+    course_code: 'ARC 401 / URP 402',
+    track: 'Architecture',
+    content:
+      'All 4th Year Architecture and Planning pairs must upload their Work-in-Progress massing diagrams and 1:500 riparian contour sections by Wednesday 17:00 EAT. External reviewers from AAK Nyanza Chapter will focus on passive cross-ventilation strategies and flood-resilient ground plane thresholds.',
+    created_at: '2026-12-10T09:30:00Z',
+  },
+  {
+    id: 'upd-02',
+    lecturer_name: 'Prof. Grace Wambui Kariuki',
+    academic_title: 'Associate Professor · Regional Planning & Climate Resilience',
+    title: 'Ongoing Departmental Research: Lake Victoria Basin Peri-Urban Land Cover Atlas (2015–2026)',
+    category: 'Departmental Research',
+    course_code: 'URP 301',
+    track: 'Urban & Regional Planning',
+    content:
+      'Our departmental spatial research group has completed the 10-meter Sentinel-2 land-cover classification for the Maseno–Luanda–Kisumu corridor. Two 3rd Year URP research assistants are invited to join the ground-truthing transect survey next week; review the updated QGIS GeoPackage in the Resource Vault.',
+    created_at: '2026-12-08T14:15:00Z',
+  },
+  {
+    id: 'upd-03',
+    lecturer_name: 'Arch. Peter Njuguna Mwangi',
+    academic_title: 'Studio Master · Tectonics & Sustainable Materials',
+    title: 'Field Studio Briefing: Compressed Stabilized Earth Block (CSEB) Testing at Kisian Quarry',
+    category: 'Field Studio Announcement',
+    course_code: 'ARC 304',
+    track: 'Architecture',
+    content:
+      '3rd Year Studio cohorts will conduct compression and water-absorption field tests on Kisian laterite samples before finalizing wall-section assemblies. Bring protective boots, field notebooks, and your preliminary 1:20 wall section sketches.',
+    created_at: '2026-12-06T08:00:00Z',
+  },
+];
+
+export const SEED_DISCUSSIONS: StudioDiscussion[] = [
+  {
+    id: 'disc-01',
+    target_type: 'project',
+    target_id: 'proj-01',
+    author_name: 'Dr. Tobias Omondi Onyango',
+    author_role: 'lecturer',
+    author_title: 'Senior Lecturer · Urban Design',
+    body: 'Strong tectonic clarity on the diagrid roof canopy. For the final archival monograph, detail the galvanized steel shoe connection where the cypress struts meet the lakefront plinth above high-water mark.',
+    created_at: '2026-12-09T11:20:00Z',
+  },
+  {
+    id: 'disc-02',
+    target_type: 'project',
+    target_id: 'proj-01',
+    author_name: 'Brian Ochieng Otieno',
+    author_role: 'student',
+    author_year: '5th Year',
+    body: 'Thank you Dr. Onyango — I have added a 1:10 exploded axonometric of the stainless pin-jointed shoe elevated 450mm above the 100-year Lake Victoria surge datum.',
+    created_at: '2026-12-09T13:05:00Z',
+  },
+  {
+    id: 'disc-03',
+    target_type: 'project',
+    target_id: 'proj-04',
+    author_name: 'Arch. Peter Njuguna Mwangi',
+    author_role: 'lecturer',
+    author_title: 'Studio Master · Tectonics',
+    body: 'Your Work-in-Progress butterfly roof geometry captures equatorial zenith sun well. Test widening the east-west overhang by 600mm to protect the dry-stacked granite joints during April storms.',
+    created_at: '2026-12-10T10:15:00Z',
+  },
+  {
+    id: 'disc-04',
+    target_type: 'update',
+    target_id: 'upd-01',
+    author_name: 'Faith Chebet Korir',
+    author_role: 'student',
+    author_year: '4th Year',
+    body: 'Should our 1:500 riparian contour sections use the 2026 Kisumu DEM shapefile from the Resource Vault or our surveyed river transect elevations?',
+    created_at: '2026-12-10T11:40:00Z',
+  },
+  {
+    id: 'disc-05',
+    target_type: 'update',
+    target_id: 'upd-01',
+    author_name: 'Dr. Tobias Omondi Onyango',
+    author_role: 'lecturer',
+    author_title: 'Senior Lecturer · Urban Design',
+    body: 'Use the Vault DEM for the macro watershed boundary and overlay your surveyed river transect profiles along the immediate 60-meter riparian buffer.',
+    created_at: '2026-12-10T12:05:00Z',
   },
 ];
 

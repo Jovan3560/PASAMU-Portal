@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, Printer, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { DigitalMember, Track, YearOfStudy } from '../types/pasamu';
+import { PASAMU_LOGO_URL, PasamuEmblem } from './PasamuEmblem';
 
 interface MembershipModalProps {
   isOpen: boolean;
@@ -28,7 +29,6 @@ function createVerificationMatrix(seedText: string): boolean[][] {
   for (let r = 0; r < size; r++) {
     const row: boolean[] = [];
     for (let c = 0; c < size; c++) {
-      // Corner finder anchors
       const isCorner =
         (r < 2 && c < 2) || (r < 2 && c >= size - 2) || (r >= size - 2 && c < 2);
       if (isCorner) {
@@ -123,7 +123,7 @@ export function MembershipModal({
     }
   }
 
-  function handleDownloadPng() {
+  async function handleDownloadPng() {
     if (!activeCard) return;
 
     const canvas = document.createElement('canvas');
@@ -134,12 +134,12 @@ export function MembershipModal({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Background deep forest green
-    ctx.fillStyle = '#1b4332';
+    // Background Deep Blue
+    ctx.fillStyle = '#236A9F';
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle architectural grid lines
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    // Subtle Sky Blue architectural grid lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x <= width; x += 40) {
       ctx.beginPath();
@@ -154,28 +154,84 @@ export function MembershipModal({
       ctx.stroke();
     }
 
-    // Warm terracotta top structural bar
-    ctx.fillStyle = '#d97706';
+    // Attempt to load official emblem for canvas badge + subtle watermark
+    let emblemImg: HTMLImageElement | null = null;
+    try {
+      emblemImg = await new Promise<HTMLImageElement | null>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = PASAMU_LOGO_URL;
+      });
+    } catch {
+      emblemImg = null;
+    }
+
+    if (emblemImg) {
+      ctx.save();
+      ctx.globalAlpha = 0.09;
+      ctx.drawImage(emblemImg, width - 310, height - 290, 270, 270);
+      ctx.restore();
+    }
+
+    // Lime Yellow top structural bar
+    ctx.fillStyle = '#D2D43B';
     ctx.fillRect(0, 0, width, 12);
+
+    // Circular white badge for emblem in header
+    const badgeCx = 88;
+    const badgeCy = 84;
+    const badgeRadius = 34;
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(badgeCx, badgeCy, badgeRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.clip();
+    if (emblemImg) {
+      ctx.drawImage(
+        emblemImg,
+        badgeCx - badgeRadius + 4,
+        badgeCy - badgeRadius + 4,
+        (badgeRadius - 4) * 2,
+        (badgeRadius - 4) * 2
+      );
+    } else {
+      ctx.strokeStyle = '#236A9F';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(badgeCx, badgeCy - 18);
+      ctx.lineTo(badgeCx - 13, badgeCy + 16);
+      ctx.moveTo(badgeCx, badgeCy - 18);
+      ctx.lineTo(badgeCx + 13, badgeCy + 16);
+      ctx.stroke();
+      ctx.strokeStyle = '#58A75B';
+      ctx.beginPath();
+      ctx.moveTo(badgeCx - 10, badgeCy + 6);
+      ctx.lineTo(badgeCx + 10, badgeCy + 6);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Header Title
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 42px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('PASAMU', 56, 86);
+    ctx.font = '700 40px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('PASAMU', 138, 82);
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-    ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('PLANNING & ARCHITECTURE STUDENT ASSOCIATION · MASENO UNIVERSITY', 56, 120);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.font = '500 17px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('PLANNING & ARCHITECTURE STUDENT ASSOCIATION · MASENO UNIVERSITY', 138, 114);
 
     // Divider line
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
     ctx.beginPath();
     ctx.moveTo(56, 150);
     ctx.lineTo(width - 56, 150);
     ctx.stroke();
 
     // PASAMU ID Label & Value
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#D2D43B';
     ctx.font = '600 16px "JetBrains Mono", monospace';
     ctx.fillText('DIGITAL MEMBERSHIP ID', 56, 200);
 
@@ -184,7 +240,7 @@ export function MembershipModal({
     ctx.fillText(activeCard.pasamu_id, 56, 252);
 
     // Student Full Name
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('MEMBER NAME', 56, 320);
 
@@ -193,7 +249,7 @@ export function MembershipModal({
     ctx.fillText(activeCard.full_name, 56, 360);
 
     // Metadata Columns
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('ADMISSION NO.', 56, 430);
     ctx.fillText('DISCIPLINE TRACK', 310, 430);
@@ -207,11 +263,11 @@ export function MembershipModal({
     ctx.fillText(activeCard.year_of_study, 650, 464);
 
     // Email & Footer
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.font = '400 17px "JetBrains Mono", monospace';
     ctx.fillText(activeCard.student_email, 56, 545);
 
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#D2D43B';
     ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('VALID 2026 / 2027 ACADEMIC SESSION', width - 385, 545);
 
@@ -224,7 +280,7 @@ export function MembershipModal({
     matrix.forEach((row, r) => {
       row.forEach((on, c) => {
         if (on) {
-          ctx.fillStyle = '#1b4332';
+          ctx.fillStyle = '#236A9F';
           ctx.fillRect(sealX + c * cell, sealY + r * cell, cell - 2, cell - 2);
         }
       });
@@ -244,7 +300,7 @@ export function MembershipModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="membership-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#202323]/60 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
@@ -255,13 +311,13 @@ export function MembershipModal({
           <div>
             <h2
               id="membership-modal-title"
-              className="font-display text-xl font-bold text-slate-900"
+              className="font-display text-xl font-bold text-[#202323]"
             >
               {showForm || !activeCard
                 ? 'PASAMU Digital Membership Registration'
                 : 'PASAMU Digital Membership Card'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               Maseno University School of Planning &amp; Architecture
             </p>
           </div>
@@ -270,7 +326,7 @@ export function MembershipModal({
             type="button"
             onClick={onClose}
             aria-label="Close membership modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-[#202323] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -291,7 +347,7 @@ export function MembershipModal({
               <div>
                 <label
                   htmlFor="mem-full-name"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-[#202323]"
                 >
                   Full Name
                 </label>
@@ -302,7 +358,7 @@ export function MembershipModal({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Faith Chebet Korir"
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#1b4332]/20"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                 />
               </div>
 
@@ -310,7 +366,7 @@ export function MembershipModal({
                 <div>
                   <label
                     htmlFor="mem-admission"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-[#202323]"
                   >
                     Admission Number
                   </label>
@@ -321,14 +377,14 @@ export function MembershipModal({
                     value={admissionNumber}
                     onChange={(e) => setAdmissionNumber(e.target.value)}
                     placeholder="e.g. ARC/00042/023"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm text-slate-900 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#1b4332]/20"
+                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="mem-email"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-[#202323]"
                   >
                     Maseno Student Email
                   </label>
@@ -339,7 +395,7 @@ export function MembershipModal({
                     value={studentEmail}
                     onChange={(e) => setStudentEmail(e.target.value)}
                     placeholder="name@student.maseno.ac.ke"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-900 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#1b4332]/20"
+                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
                 </div>
               </div>
@@ -348,7 +404,7 @@ export function MembershipModal({
                 <div>
                   <label
                     htmlFor="mem-track"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-[#202323]"
                   >
                     Degree Track
                   </label>
@@ -356,7 +412,7 @@ export function MembershipModal({
                     id="mem-track"
                     value={track}
                     onChange={(e) => setTrack(e.target.value as Track)}
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#1b4332]/20"
+                    className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   >
                     <option value="Architecture">Architecture</option>
                     <option value="Urban & Regional Planning">
@@ -368,7 +424,7 @@ export function MembershipModal({
                 <div>
                   <label
                     htmlFor="mem-year"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-[#202323]"
                   >
                     Year of Study
                   </label>
@@ -376,7 +432,7 @@ export function MembershipModal({
                     id="mem-year"
                     value={yearOfStudy}
                     onChange={(e) => setYearOfStudy(e.target.value as YearOfStudy)}
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#1b4332] focus:outline-none focus:ring-2 focus:ring-[#1b4332]/20"
+                    className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   >
                     <option value="1st Year">1st Year</option>
                     <option value="2nd Year">2nd Year</option>
@@ -387,8 +443,8 @@ export function MembershipModal({
                 </div>
               </div>
 
-              <p className="text-xs text-slate-500">
-                Requires an institutional <span className="font-mono">@student.maseno.ac.ke</span> email. Your unique <span className="font-mono">PAS-2026-XXXX</span> digital card is generated immediately upon submission.
+              <p className="text-xs text-slate-600">
+                Requires an institutional <span className="font-mono text-[#236A9F]">@student.maseno.ac.ke</span> email. Your unique <span className="font-mono font-semibold text-[#202323]">PAS-2026-XXXX</span> digital card is generated immediately upon submission.
               </p>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
@@ -396,7 +452,7 @@ export function MembershipModal({
                   <button
                     type="button"
                     onClick={() => setShowForm(false)}
-                    className="text-xs font-medium text-[#1b4332] hover:underline"
+                    className="text-xs font-semibold text-[#398FC9] hover:underline"
                   >
                     Back to existing card ({activeCard.pasamu_id})
                   </button>
@@ -408,14 +464,14 @@ export function MembershipModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-[#202323] hover:bg-slate-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-md bg-[#1b4332] px-5 py-2 text-sm font-medium text-white hover:bg-[#143326] disabled:opacity-60"
+                    className="rounded-md bg-[#236A9F] px-5 py-2 text-sm font-semibold text-white hover:bg-[#1b527c] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9]"
                   >
                     {submitting ? 'Generating ID...' : 'Generate Digital ID'}
                   </button>
@@ -427,9 +483,9 @@ export function MembershipModal({
               {successNotice && (
                 <div
                   role="status"
-                  className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-[#1b4332]"
+                  className="flex items-center gap-2 rounded-md border border-[#58A75B]/40 bg-[#58A75B]/12 px-4 py-3 text-sm text-[#202323]"
                 >
-                  <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#58A75B]" aria-hidden="true" />
                   <span>{successNotice}</span>
                 </div>
               )}
@@ -437,20 +493,37 @@ export function MembershipModal({
               {/* Printable / Downloadable Digital Membership Card */}
               <div
                 id="pasamu-printable-card"
-                className="relative overflow-hidden rounded-xl border border-[#1b4332] bg-[#1b4332] text-white shadow-md"
+                className="relative overflow-hidden rounded-xl border border-[#236A9F] bg-[#236A9F] text-white shadow-md"
               >
-                {/* Warm terracotta top structural bar */}
-                <div className="h-2 w-full bg-[#d97706]" aria-hidden="true" />
+                {/* Subtle Official Emblem Watermark */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute -right-8 -bottom-10 opacity-[0.09]"
+                >
+                  <PasamuEmblem
+                    variant="watermark"
+                    className="h-52 w-52 rounded-full object-contain"
+                  />
+                </div>
 
-                <div className="p-6 sm:p-7 space-y-6">
-                  <div className="flex items-start justify-between gap-4 border-b border-white/15 pb-4">
-                    <div>
-                      <div className="font-display text-2xl font-bold tracking-tight">
-                        PASAMU
+                {/* Lime Yellow top structural bar */}
+                <div className="h-2 w-full bg-[#D2D43B]" aria-hidden="true" />
+
+                <div className="relative p-6 sm:p-7 space-y-6">
+                  <div className="flex items-start justify-between gap-4 border-b border-white/20 pb-4">
+                    <div className="flex items-center gap-3.5">
+                      <PasamuEmblem
+                        className="w-11 h-11 rounded-full bg-white p-0.5 object-contain shadow-sm"
+                        alt="PASAMU Official Emblem"
+                      />
+                      <div>
+                        <div className="font-display text-2xl font-bold tracking-tight text-white">
+                          PASAMU
+                        </div>
+                        <p className="mt-0.5 text-[11px] tracking-wider text-white/80 uppercase">
+                          Planning &amp; Architecture Student Association · Maseno University
+                        </p>
                       </div>
-                      <p className="mt-0.5 text-[11px] tracking-wider text-white/75 uppercase">
-                        Planning &amp; Architecture Student Association · Maseno University
-                      </p>
                     </div>
 
                     {/* Deterministic Architectural Verification Matrix */}
@@ -464,7 +537,7 @@ export function MembershipModal({
                             <span
                               key={`${r}-${c}`}
                               className={`h-2 w-2 ${
-                                on ? 'bg-[#1b4332]' : 'bg-white'
+                                on ? 'bg-[#236A9F]' : 'bg-white'
                               }`}
                             />
                           ))
@@ -474,53 +547,53 @@ export function MembershipModal({
                   </div>
 
                   <div className="space-y-1">
-                    <p className="font-mono text-[11px] tracking-wider text-amber-300 uppercase">
+                    <p className="font-mono text-[11px] tracking-wider text-[#D2D43B] uppercase">
                       Digital Membership ID
                     </p>
-                    <p className="font-mono text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                    <p className="font-mono text-2xl font-bold tracking-tight tabular-nums sm:text-3xl text-white">
                       {activeCard.pasamu_id}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[11px] tracking-wider text-white/65 uppercase">
+                    <p className="text-[11px] tracking-wider text-white/75 uppercase">
                       Member Name
                     </p>
-                    <p className="mt-0.5 font-display text-xl font-bold">
+                    <p className="mt-0.5 font-display text-xl font-bold text-white">
                       {activeCard.full_name}
                     </p>
                   </div>
 
-                  <dl className="grid grid-cols-1 gap-4 border-t border-white/15 pt-4 text-sm sm:grid-cols-3">
+                  <dl className="grid grid-cols-1 gap-4 border-t border-white/20 pt-4 text-sm sm:grid-cols-3">
                     <div>
-                      <dt className="text-[11px] text-white/65 uppercase">
+                      <dt className="text-[11px] text-white/75 uppercase">
                         Admission No.
                       </dt>
-                      <dd className="mt-0.5 font-mono font-medium tabular-nums">
+                      <dd className="mt-0.5 font-mono font-medium tabular-nums text-white">
                         {activeCard.admission_number}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-white/65 uppercase">
+                      <dt className="text-[11px] text-white/75 uppercase">
                         Track
                       </dt>
-                      <dd className="mt-0.5 font-medium">{activeCard.track}</dd>
+                      <dd className="mt-0.5 font-medium text-white">{activeCard.track}</dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-white/65 uppercase">
+                      <dt className="text-[11px] text-white/75 uppercase">
                         Cohort
                       </dt>
-                      <dd className="mt-0.5 font-medium tabular-nums">
+                      <dd className="mt-0.5 font-medium tabular-nums text-white">
                         {activeCard.year_of_study}
                       </dd>
                     </div>
                   </dl>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-3 text-xs">
-                    <span className="font-mono text-white/80">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/20 pt-3 text-xs">
+                    <span className="font-mono text-white/85">
                       {activeCard.student_email}
                     </span>
-                    <span className="font-semibold text-amber-300">
+                    <span className="rounded-sm bg-[#D2D43B] px-2 py-0.5 font-semibold text-[#202323]">
                       Session 2026 / 2027
                     </span>
                   </div>
@@ -536,7 +609,7 @@ export function MembershipModal({
                     setSuccessNotice(null);
                     setShowForm(true);
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#398FC9] hover:underline"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Register another member</span>
@@ -546,7 +619,7 @@ export function MembershipModal({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[#58A75B] px-4 py-2 text-sm font-medium text-white hover:bg-[#48904b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9]"
                   >
                     <Printer className="h-4 w-4" aria-hidden="true" />
                     <span>Print Card</span>
@@ -554,7 +627,7 @@ export function MembershipModal({
                   <button
                     type="button"
                     onClick={handleDownloadPng}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[#1b4332] px-4 py-2 text-sm font-medium text-white hover:bg-[#143326]"
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[#236A9F] px-4 py-2 text-sm font-medium text-white hover:bg-[#1b527c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9]"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                     <span>Download PNG</span>

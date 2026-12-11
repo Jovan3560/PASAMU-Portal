@@ -3,15 +3,31 @@ import { ArrowRight, IdCard } from 'lucide-react';
 import { EventsFeedView } from './components/EventsFeedView';
 import { Header } from './components/Header';
 import { LeadershipDirectoryView } from './components/LeadershipDirectoryView';
+import { LecturerUpdatesView } from './components/LecturerUpdatesView';
 import { MembershipModal } from './components/MembershipModal';
+import { PasamuEmblem } from './components/PasamuEmblem';
+import { PortalAuthModal } from './components/PortalAuthModal';
 import { ResourceVaultView } from './components/ResourceVaultView';
 import { SchemaInfoModal } from './components/SchemaInfoModal';
 import { StudioGalleryView } from './components/StudioGalleryView';
-import { HERO_STUDIO_IMAGE } from './data/seedData';
-import { isSupabaseConfigured } from './lib/supabase';
-import type { DigitalMember, PortalView } from './types/pasamu';
+import {
+  HERO_STUDIO_IMAGE,
+  SEED_PENDING_PROJECTS,
+  SEED_PROJECTS,
+} from './data/seedData';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import type {
+  DigitalMember,
+  PortalView,
+  StudioProject,
+  Track,
+  UserProfile,
+  UserRole,
+} from './types/pasamu';
 
 const MEMBER_STORAGE_KEY = 'pasamu_digital_member_v1';
+const AUTH_SESSION_STORAGE_KEY = 'pasamu_demo_session_profile_v1';
+const LOCAL_PROJECTS_STORAGE_KEY = 'pasamu_projects_store_v1';
 
 const PORTAL_SECTIONS: {
   id: PortalView;
@@ -23,23 +39,29 @@ const PORTAL_SECTIONS: {
     id: 'studio',
     index: '01',
     title: 'Studio Gallery',
-    summary: 'Approved jury boards & exhibition winners',
+    summary: 'Approved boards, WIP pin-ups & crits',
+  },
+  {
+    id: 'updates',
+    index: '02',
+    title: 'Faculty Updates',
+    summary: 'Lecturer research, milestones & review queue',
   },
   {
     id: 'vault',
-    index: '02',
+    index: '03',
     title: 'Resource Vault',
     summary: 'PLUPA acts, CIDPs, GIS layers & past papers',
   },
   {
     id: 'events',
-    index: '03',
+    index: '04',
     title: 'Events & Careers',
     summary: 'Field trips, packing lists & attachment calls',
   },
   {
     id: 'leadership',
-    index: '04',
+    index: '05',
     title: 'Executive Council',
     summary: 'Student representatives & studio leads',
   },
@@ -48,8 +70,19 @@ const PORTAL_SECTIONS: {
 export default function App() {
   const [activeView, setActiveView] = useState<PortalView>('studio');
   const [isMembershipOpen, setIsMembershipOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isSchemaOpen, setIsSchemaOpen] = useState(false);
   const [heroImageError, setHeroImageError] = useState(false);
+
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    if (isSupabaseConfigured) return null;
+    try {
+      const raw = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [savedMember, setSavedMember] = useState<DigitalMember | null>(() => {
     try {
@@ -60,12 +93,170 @@ export default function App() {
     }
   });
 
+  const [approvedProjects, setApprovedProjects] = useState<StudioProject[]>([]);
+  const [pendingProjects, setPendingProjects] = useState<StudioProject[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState<boolean>(true);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+
   useEffect(() => {
     const hash = window.location.hash.replace('#', '') as PortalView;
-    if (hash === 'studio' || hash === 'vault' || hash === 'events' || hash === 'leadership') {
+    if (
+      hash === 'studio' ||
+      hash === 'updates' ||
+      hash === 'vault' ||
+      hash === 'events' ||
+      hash === 'leadership'
+    ) {
       setActiveView(hash);
     }
   }, []);
+
+  useEffect(() => {
+    if (!supabase || !isSupabaseConfigured) return;
+
+    let active = true;
+
+    async function hydrateUserProfile(userId: string, email: string, meta: Record<string, unknown>) {
+      if (!supabase) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (data) {
+        setCurrentUser(data as UserProfile);
+      } else {
+        setCurrentUser({
+          id: userId,
+          role: (meta.role as UserRole) ?? (email.endsWith('@student.maseno.ac.ke') ? 'student' : 'lecturer'),
+          full_name: (meta.full_name as string) ?? email.split('@')[0],
+          email,
+          track: (meta.track as Track) ?? 'Architecture',
+          admission_number: (meta.admission_number as string | undefined) ?? null,
+          year_of_study: (meta.year_of_study as UserProfile['year_of_study']) ?? null,
+          staff_pf_number: (meta.staff_pf_number as string | undefined) ?? null,
+          academic_title: (meta.academic_title as string | undefined) ?? null,
+        });
+      }
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        hydrateUserProfile(
+          data.session.user.id,
+          data.session.user.email ?? '',
+          (data.session.user.user_metadata ?? {}) as Record<string, unknown>
+        );
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        hydrateUserProfile(
+          session.user.id,
+          session.user.email ?? '',
+          (session.user.user_metadata ?? {}) as Record<string, unknown>
+        );
+      } else if (active) {
+        setCurrentUser(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProjects() {
+      setProjectsLoading(true);
+      setProjectsError(null);
+
+      if (!supabase || !isSupabaseConfigured) {
+        if (!cancelled) {
+          try {
+            const raw = localStorage.getItem(LOCAL_PROJECTS_STORAGE_KEY);
+            if (raw) {
+              const all = JSON.parse(raw) as StudioProject[];
+              setApprovedProjects(all.filter((p) => p.status === 'Approved'));
+              setPendingProjects(all.filter((p) => p.status === 'Pending'));
+            } else {
+              setApprovedProjects(SEED_PROJECTS);
+              setPendingProjects(SEED_PENDING_PROJECTS);
+            }
+          } catch {
+            setApprovedProjects(SEED_PROJECTS);
+            setPendingProjects(SEED_PENDING_PROJECTS);
+          }
+          setProjectsLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const { data: approvedData, error: approvedErr } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('status', 'Approved')
+          .order('exhibition_winner', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (approvedErr) throw approvedErr;
+
+        if (!cancelled) {
+          setApprovedProjects((approvedData as StudioProject[]) ?? []);
+        }
+
+        if (currentUser?.role === 'lecturer') {
+          const { data: pendingData } = await supabase
+            .from('projects')
+            .select('*')
+            .eq('status', 'Pending')
+            .order('created_at', { ascending: false });
+          if (!cancelled) {
+            setPendingProjects((pendingData as StudioProject[]) ?? []);
+          }
+        } else if (!cancelled) {
+          setPendingProjects([]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setProjectsError(
+            err instanceof Error
+              ? `Could not load projects from Supabase (${err.message}). Showing curated Maseno studio archive.`
+              : 'Could not reach Supabase projects table. Showing curated Maseno studio archive.'
+          );
+          setApprovedProjects(SEED_PROJECTS);
+          setPendingProjects(SEED_PENDING_PROJECTS);
+        }
+      } finally {
+        if (!cancelled) setProjectsLoading(false);
+      }
+    }
+
+    loadProjects();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.role]);
+
+  function persistLocalProjects(approved: StudioProject[], pending: StudioProject[]) {
+    if (isSupabaseConfigured) return;
+    try {
+      localStorage.setItem(
+        LOCAL_PROJECTS_STORAGE_KEY,
+        JSON.stringify([...approved, ...pending])
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   function handleNavigate(view: PortalView) {
     setActiveView(view);
@@ -74,6 +265,85 @@ export default function App() {
     if (mainEl) {
       mainEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }
+
+  function handleAuthenticated(profile: UserProfile) {
+    setCurrentUser(profile);
+    if (!isSupabaseConfigured) {
+      try {
+        localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(profile));
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }
+
+  async function handleSignOut() {
+    if (supabase && isSupabaseConfigured) {
+      await supabase.auth.signOut();
+    } else {
+      try {
+        localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setCurrentUser(null);
+  }
+
+  function handleProjectSubmitted(newProject: StudioProject) {
+    setPendingProjects((prev) => {
+      const nextPending = [newProject, ...prev];
+      persistLocalProjects(approvedProjects, nextPending);
+      return nextPending;
+    });
+  }
+
+  async function handleApproveProject(projectId: string, markWinner: boolean) {
+    const target = pendingProjects.find((p) => p.id === projectId);
+    if (!target) return;
+
+    if (supabase && isSupabaseConfigured) {
+      const { error } = await supabase
+        .from('projects')
+        .update({ status: 'Approved', exhibition_winner: markWinner })
+        .eq('id', projectId);
+
+      if (error) {
+        setProjectsError(`Approval failed: ${error.message}`);
+        return;
+      }
+    }
+
+    const updatedProject: StudioProject = {
+      ...target,
+      status: 'Approved',
+      exhibition_winner: markWinner,
+    };
+
+    const nextPending = pendingProjects.filter((p) => p.id !== projectId);
+    const nextApproved = [updatedProject, ...approvedProjects];
+    setPendingProjects(nextPending);
+    setApprovedProjects(nextApproved);
+    persistLocalProjects(nextApproved, nextPending);
+  }
+
+  async function handleRejectProject(projectId: string) {
+    if (supabase && isSupabaseConfigured) {
+      const { error } = await supabase
+        .from('projects')
+        .update({ status: 'Rejected' })
+        .eq('id', projectId);
+
+      if (error) {
+        setProjectsError(`Could not update project status: ${error.message}`);
+        return;
+      }
+    }
+
+    const nextPending = pendingProjects.filter((p) => p.id !== projectId);
+    setPendingProjects(nextPending);
+    persistLocalProjects(approvedProjects, nextPending);
   }
 
   function handleMemberRegistered(member: DigitalMember) {
@@ -86,12 +356,13 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div id="top" className="min-h-screen flex flex-col bg-[#F4F5F2] text-[#202323]">
       <Header
         activeView={activeView}
         onNavigate={handleNavigate}
-        onOpenMembership={() => setIsMembershipOpen(true)}
-        hasDigitalId={Boolean(savedMember)}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onSignOut={handleSignOut}
+        currentUser={currentUser}
       />
 
       {/* Architectural Split Hero */}
@@ -101,16 +372,22 @@ export default function App() {
             {/* Left Column: Institutional Typographic Hierarchy */}
             <div className="flex flex-col justify-between lg:col-span-6">
               <div className="space-y-5">
-                <p className="text-xs font-mono tracking-wider text-[#1b4332] uppercase">
-                  Maseno University · School of Planning &amp; Architecture
-                </p>
+                <div className="flex items-center gap-3">
+                  <PasamuEmblem
+                    className="w-9 h-9 rounded-full bg-white p-0.5 object-contain shadow-sm border border-[#398FC9]/25"
+                    alt="PASAMU Official Emblem"
+                  />
+                  <p className="text-xs font-mono font-semibold tracking-wider text-[#236A9F] uppercase">
+                    Maseno University · School of Planning &amp; Architecture
+                  </p>
+                </div>
 
-                <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl leading-[1.12] text-balance">
+                <h1 className="font-display text-3xl font-bold tracking-tight text-[#202323] sm:text-4xl lg:text-5xl leading-[1.12] text-balance">
                   Designing resilient East African spaces and settlements.
                 </h1>
 
-                <p className="max-w-xl text-base text-slate-600 leading-relaxed">
-                  The official student portal for the Planning and Architecture Student Association of Maseno University. Explore approved studio portfolios, download statutory and GIS datasets, track field excursions, and issue your verified digital membership card.
+                <p className="max-w-xl text-base text-[#202323]/80 leading-relaxed">
+                  The official dual-role studio portal for the Planning and Architecture Student Association of Maseno University. Showcase studio work-in-progress, engage in faculty critiques, access spatial datasets, and issue your verified digital membership ID.
                 </p>
               </div>
 
@@ -118,7 +395,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsMembershipOpen(true)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#1b4332] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#143326] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d97706] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#236A9F] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1b527c] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] focus-visible:ring-offset-2"
                 >
                   <IdCard className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -130,10 +407,10 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => handleNavigate('vault')}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:text-[#1b4332] whitespace-nowrap shrink-0"
+                  onClick={() => handleNavigate('updates')}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#58A75B] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#48904b] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] focus-visible:ring-offset-2"
                 >
-                  <span>Browse Spatial Vault</span>
+                  <span>Faculty Updates &amp; Crits</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -141,7 +418,7 @@ export default function App() {
 
             {/* Right Column: Matching-Height Studio Pavilion Photograph */}
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-[#398FC9]/25 bg-[#F4F5F2]">
                 {!heroImageError ? (
                   <img
                     src={HERO_STUDIO_IMAGE}
@@ -151,8 +428,8 @@ export default function App() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full min-h-[260px] items-center justify-center bg-[#1b4332] p-8 text-white">
-                    <p className="font-display text-lg font-semibold">
+                  <div className="flex h-full min-h-[260px] items-center justify-center bg-[#236A9F] p-8 text-white">
+                    <p className="font-display text-lg font-semibold text-white">
                       PASAMU · Studio &amp; Spatial Planning Commons
                     </p>
                   </div>
@@ -161,8 +438,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* Full-Width 4-Column Portal Index Strip Below Hero Split */}
-          <div className="mt-10 grid grid-cols-1 gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Full-Width 5-Column Portal Index Strip Below Hero Split */}
+          <div className="mt-10 grid grid-cols-1 gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2 lg:grid-cols-5">
             {PORTAL_SECTIONS.map((sec) => {
               const isActive = activeView === sec.id;
               return (
@@ -170,32 +447,38 @@ export default function App() {
                   key={sec.id}
                   type="button"
                   onClick={() => handleNavigate(sec.id)}
-                  className={`group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1b4332] ${
+                  className={`group flex flex-col justify-between rounded-lg border p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] ${
                     isActive
-                      ? 'border-[#1b4332] bg-[#1b4332] text-white'
-                      : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300 hover:bg-slate-50'
+                      ? 'border-[#236A9F] bg-[#236A9F] text-white'
+                      : 'border-slate-200 bg-white text-[#202323] hover:border-[#398FC9]/60 hover:bg-[#398FC9]/5'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`font-mono text-xs font-semibold tabular-nums ${
-                        isActive ? 'text-amber-300' : 'text-[#d97706]'
+                        isActive ? 'text-[#D2D43B]' : 'text-[#398FC9]'
                       }`}
                     >
                       {sec.index}
                     </span>
                     <ArrowRight
                       className={`h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 ${
-                        isActive ? 'text-white/80' : 'text-slate-400'
+                        isActive ? 'text-white/85' : 'text-[#398FC9]'
                       }`}
                       aria-hidden="true"
                     />
                   </div>
                   <div className="mt-2">
-                    <div className="font-display text-base font-bold">{sec.title}</div>
+                    <div
+                      className={`font-display text-base font-bold ${
+                        isActive ? 'text-white' : 'text-[#202323]'
+                      }`}
+                    >
+                      {sec.title}
+                    </div>
                     <p
                       className={`mt-0.5 text-xs ${
-                        isActive ? 'text-white/80' : 'text-slate-500'
+                        isActive ? 'text-white/85' : 'text-slate-600'
                       }`}
                     >
                       {sec.summary}
@@ -208,27 +491,45 @@ export default function App() {
         </div>
       </section>
 
-      {/* Main Active Workspace View */}
+      {/* Main Active Workspace View on #F4F5F2 off-white canvas */}
       <main
         id="portal-workspace"
         className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8 lg:py-12"
       >
         {!isSupabaseConfigured && (
-          <div className="mb-8 flex flex-col gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-8 flex flex-col gap-2 rounded-lg border border-[#D2D43B] bg-[#D2D43B]/15 px-4 py-3 text-xs text-[#202323] sm:flex-row sm:items-center sm:justify-between">
             <span>
-              Preview archive active — configure <span className="font-mono text-slate-800">VITE_SUPABASE_URL</span> and <span className="font-mono text-slate-800">VITE_SUPABASE_ANON_KEY</span> to sync live records.
+              Preview archive active — configure <span className="font-mono font-semibold">VITE_SUPABASE_URL</span> and <span className="font-mono font-semibold">VITE_SUPABASE_ANON_KEY</span> to sync live Supabase Auth &amp; tables.
             </span>
             <button
               type="button"
               onClick={() => setIsSchemaOpen(true)}
-              className="font-medium text-[#1b4332] hover:underline whitespace-nowrap text-left sm:text-right"
+              className="font-semibold text-[#236A9F] hover:text-[#398FC9] hover:underline whitespace-nowrap text-left sm:text-right"
             >
               View Supabase SQL Schema
             </button>
           </div>
         )}
 
-        {activeView === 'studio' && <StudioGalleryView />}
+        {activeView === 'studio' && (
+          <StudioGalleryView
+            currentUser={currentUser}
+            onOpenAuth={() => setIsAuthOpen(true)}
+            projects={approvedProjects}
+            loading={projectsLoading}
+            errorMsg={projectsError}
+            onProjectSubmitted={handleProjectSubmitted}
+          />
+        )}
+        {activeView === 'updates' && (
+          <LecturerUpdatesView
+            currentUser={currentUser}
+            onOpenAuth={() => setIsAuthOpen(true)}
+            pendingProjects={pendingProjects}
+            onApproveProject={handleApproveProject}
+            onRejectProject={handleRejectProject}
+          />
+        )}
         {activeView === 'vault' && <ResourceVaultView />}
         {activeView === 'events' && <EventsFeedView />}
         {activeView === 'leadership' && <LeadershipDirectoryView />}
@@ -237,61 +538,80 @@ export default function App() {
       {/* Clean Institutional Footer */}
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="space-y-1">
-            <p className="font-display text-base font-bold text-[#1b4332]">
-              PASAMU — Maseno University
-            </p>
-            <p className="text-xs text-slate-500">
-              Planning &amp; Architecture Student Association · Kisumu–Busia Highway, Maseno, Kenya
-            </p>
+          <div className="flex items-center gap-3.5">
+            <PasamuEmblem
+              className="w-11 h-11 rounded-full bg-white p-0.5 object-contain shadow-sm border border-slate-200"
+              alt="PASAMU Official Emblem"
+            />
+            <div className="space-y-0.5">
+              <p className="font-display text-base font-bold text-[#236A9F]">
+                PASAMU — Maseno University
+              </p>
+              <p className="text-xs text-slate-600">
+                Planning &amp; Architecture Student Association · Kisumu–Busia Highway, Maseno, Kenya
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-600">
+          <div className="flex flex-wrap items-center gap-6 text-xs font-semibold text-[#202323]">
             <button
               type="button"
               onClick={() => handleNavigate('studio')}
-              className="hover:text-[#1b4332]"
+              className="hover:text-[#398FC9]"
             >
               Studio
             </button>
             <button
               type="button"
+              onClick={() => handleNavigate('updates')}
+              className="hover:text-[#398FC9]"
+            >
+              Updates
+            </button>
+            <button
+              type="button"
               onClick={() => handleNavigate('vault')}
-              className="hover:text-[#1b4332]"
+              className="hover:text-[#398FC9]"
             >
               Vault
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('events')}
-              className="hover:text-[#1b4332]"
+              className="hover:text-[#398FC9]"
             >
               Events
             </button>
             <button
               type="button"
               onClick={() => handleNavigate('leadership')}
-              className="hover:text-[#1b4332]"
+              className="hover:text-[#398FC9]"
             >
               Leadership
             </button>
             <button
               type="button"
               onClick={() => setIsMembershipOpen(true)}
-              className="text-[#1b4332] hover:underline"
+              className="text-[#398FC9] hover:text-[#236A9F] hover:underline"
             >
               Digital Membership
             </button>
             <button
               type="button"
               onClick={() => setIsSchemaOpen(true)}
-              className="text-slate-500 hover:text-slate-800"
+              className="text-slate-600 hover:text-[#398FC9]"
             >
               Supabase SQL
             </button>
           </div>
         </div>
       </footer>
+
+      <PortalAuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
 
       <MembershipModal
         isOpen={isMembershipOpen}

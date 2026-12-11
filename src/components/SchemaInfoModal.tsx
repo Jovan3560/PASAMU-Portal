@@ -36,27 +36,27 @@ export function SchemaInfoModal({ isOpen, onClose }: SchemaInfoModalProps) {
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 id="schema-modal-title" className="font-display text-lg font-bold text-slate-900">
+            <h2 id="schema-modal-title" className="font-display text-lg font-bold text-[#202323]">
               Supabase Database Schema Reference
             </h2>
-            <p className="text-xs text-slate-500">
-              Tables: projects, resources, events, leadership, and members
+            <p className="text-xs text-slate-600">
+              Tables: profiles, projects, lecturer_updates, studio_discussions, resources, events, leadership, and members
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-[#202323] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#1b4332]" />
+                  <Check className="h-3.5 w-3.5 text-[#58A75B]" />
                   <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-3.5 w-3.5 text-[#398FC9]" />
                   <span>Copy SQL</span>
                 </>
               )}
