@@ -84,7 +84,7 @@ export function MembershipModal({
 
     if (!PERSONAL_EMAIL_REGEX.test(trimmedEmail)) {
       setErrorMsg(
-        'Please enter a valid personal email address (e.g. example123@gmail.com).'
+        'Please enter a valid email address. Use either of these (@gmail.com, @yahoo.com, or any other relevant email format).'
       );
       return;
     }
@@ -397,6 +397,9 @@ export function MembershipModal({
                     placeholder="example123@gmail.com"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    Use either of these (@gmail.com, @yahoo.com, or any other relevant email format)
+                  </p>
                 </div>
               </div>
 
@@ -445,7 +448,7 @@ export function MembershipModal({
               </div>
 
               <p className="text-xs text-slate-600">
-                Use your personal email (e.g. <span className="font-mono text-[#236A9F]">example123@gmail.com</span>). Your unique <span className="font-mono font-semibold text-[#202323]">PAS-2026-XXXX</span> digital card is generated immediately upon submission.
+                Use either of these (@gmail.com, @yahoo.com, or any other relevant email format). Your unique <span className="font-mono font-semibold text-[#202323]">PAS-2026-XXXX</span> digital card is generated immediately upon submission.
               </p>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">

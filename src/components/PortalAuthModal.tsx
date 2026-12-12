@@ -70,22 +70,11 @@ export function PortalAuthModal({
     setFeedback(null);
   }
 
-  function validateEmailForRole(rawEmail: string, role: UserRole): string | null {
+  function validateEmailForRole(rawEmail: string): string | null {
     const lower = rawEmail.trim().toLowerCase();
     const basicEmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!lower) {
-      return role === 'student'
-        ? 'Please enter your personal email address (e.g. example123@gmail.com).'
-        : 'Please enter your Maseno University staff email address.';
-    }
-    if (role === 'student') {
-      if (!basicEmailRegex.test(lower)) {
-        return 'Please enter a valid personal email address (e.g. example123@gmail.com).';
-      }
-    } else {
-      if (!lower.endsWith('@maseno.ac.ke') || lower.length <= '@maseno.ac.ke'.length) {
-        return 'Lecturer accounts require an official @maseno.ac.ke staff email address.';
-      }
+    if (!lower || !basicEmailRegex.test(lower)) {
+      return 'Please enter a valid email address. Use either of these (@gmail.com, @yahoo.com, or any other relevant email format).';
     }
     return null;
   }
@@ -95,7 +84,7 @@ export function PortalAuthModal({
     setFeedback(null);
 
     const normalizedEmail = email.trim().toLowerCase();
-    const emailErr = validateEmailForRole(normalizedEmail, roleTab);
+    const emailErr = validateEmailForRole(normalizedEmail);
     if (emailErr) {
       setFeedback({ type: 'error', message: emailErr });
       return;
@@ -419,7 +408,7 @@ export function PortalAuthModal({
             </div>
 
             <span className="font-mono text-[11px] text-[#398FC9]">
-              {roleTab === 'student' ? 'Personal Email' : '@maseno.ac.ke'}
+              Any Valid Email
             </span>
           </div>
 
@@ -469,7 +458,7 @@ export function PortalAuthModal({
                 htmlFor="auth-email"
                 className="block text-xs font-semibold text-[#202323]"
               >
-                {roleTab === 'student' ? 'Personal Email' : 'Staff Email'}
+                {roleTab === 'student' ? 'Personal Email' : 'Email Address'}
               </label>
               <input
                 id="auth-email"
@@ -480,10 +469,13 @@ export function PortalAuthModal({
                 placeholder={
                   roleTab === 'student'
                     ? 'example123@gmail.com'
-                    : 'name@maseno.ac.ke'
+                    : 'e.g. name@gmail.com or name@maseno.ac.ke'
                 }
                 className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
               />
+              <p className="mt-1 text-[11px] text-slate-600">
+                Use either of these (@gmail.com, @yahoo.com, or any other relevant email format)
+              </p>
             </div>
 
             {authMode === 'register' && roleTab === 'student' && (
@@ -636,17 +628,7 @@ export function PortalAuthModal({
 
             {!isSupabaseConfigured && (
               <p className="rounded-md bg-[#F4F5F2] px-3 py-2 text-xs text-[#202323] border border-[#D2D43B]">
-                {roleTab === 'student' ? (
-                  <>
-                    Preview mode: signing in with any valid personal email (e.g.{' '}
-                    <span className="font-mono font-semibold">example123@gmail.com</span>) activates a local student session.
-                  </>
-                ) : (
-                  <>
-                    Preview mode: signing in with any valid{' '}
-                    <span className="font-mono font-semibold">@maseno.ac.ke</span> email activates a local lecturer session.
-                  </>
-                )}
+                Preview mode: Use either of these (@gmail.com, @yahoo.com, or any other relevant email format) to activate a local {roleTab} session.
               </p>
             )}
 
