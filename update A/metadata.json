@@ -1,0 +1,6 @@
+{
+  "name": "PASAMU — Maseno University Planning & Architecture Portal",
+  "description": "Official student association portal for the Planning and Architecture Student Association of Maseno University (PASAMU), featuring studio portfolios, spatial resource vault, field events, executive directory, and digital membership cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
