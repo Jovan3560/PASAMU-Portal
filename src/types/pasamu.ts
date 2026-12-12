@@ -27,13 +27,25 @@ export type YearOfStudy =
 
 export type ProjectStatus = 'Approved' | 'Pending' | 'Rejected';
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export function normalizeApprovalStatus(
+  approvalStatus?: string | null,
+  legacyStatus?: string | null
+): ApprovalStatus {
+  const raw = (approvalStatus ?? legacyStatus ?? '').trim().toLowerCase();
+  if (raw === 'pending') return 'pending';
+  if (raw === 'rejected') return 'rejected';
+  return 'approved';
+}
+
 export type ProjectStage =
   | 'Concept'
   | 'Work-in-Progress'
   | 'Jury Ready'
   | 'Final Showcase';
 
-export type UserRole = 'student' | 'lecturer' | 'admin';
+export type UserRole = 'student' | 'lecturer' | 'admin' | 'sports_manager';
 
 export interface UserProfile {
   id: string;
@@ -61,8 +73,13 @@ export interface StudioProject {
   tags: string[] | string;
   description: string;
   image_url?: string | null;
+  file_url?: string | null;
+  file_name?: string | null;
+  file_type?: string | null;
+  file_size?: string | null;
   exhibition_winner: boolean;
   status: ProjectStatus;
+  approval_status?: ApprovalStatus;
   studio_term?: string | null;
   created_at?: string;
 }
@@ -82,6 +99,11 @@ export interface LecturerUpdate {
   course_code: string;
   track?: Track | string | null;
   content: string;
+  file_url?: string | null;
+  file_name?: string | null;
+  file_type?: string | null;
+  file_size?: string | null;
+  approval_status?: ApprovalStatus;
   created_at: string;
   profiles?: Pick<UserProfile, 'full_name' | 'role' | 'academic_title' | 'track'> | null;
 }
@@ -121,9 +143,14 @@ export interface AcademicResource {
   course_code: string;
   description?: string | null;
   file_url: string;
+  file_name?: string | null;
+  file_type?: string | null;
   file_format?: string | null;
   file_size?: string | null;
   academic_year?: string | null;
+  author_id?: string | null;
+  submitted_by?: string | null;
+  approval_status?: ApprovalStatus;
   created_at?: string;
 }
 
@@ -171,7 +198,12 @@ export interface PostgraduateOpportunity {
   description?: string | null;
   apply_url?: string | null;
   contact_email?: string | null;
+  file_url?: string | null;
+  file_name?: string | null;
+  file_type?: string | null;
+  file_size?: string | null;
   status: OpportunityStatus | string;
+  approval_status?: ApprovalStatus;
   posted_by?: string | null;
   author_id?: string | null;
   created_at?: string;
@@ -190,6 +222,8 @@ export interface LeadershipMember {
   display_order: number;
 }
 
+export type MembershipAction = 'New Registration' | 'Semester Renewal';
+
 export interface DigitalMember {
   id?: string;
   full_name: string;
@@ -198,7 +232,51 @@ export interface DigitalMember {
   track: Track;
   year_of_study: YearOfStudy;
   pasamu_id: string;
+  membership_action?: MembershipAction;
+  fee_amount_kes?: number;
+  payment_reference?: string | null;
+  payment_confirmed?: boolean;
+  payment_status?: string;
   created_at?: string;
+}
+
+export const SPA_FC_CATEGORIES = [
+  'Match Results',
+  'Upcoming Fixtures',
+  'Squad & Training',
+] as const;
+
+export type SpaFcCategory = (typeof SPA_FC_CATEGORIES)[number];
+
+export type MatchOutcome = 'W' | 'D' | 'L';
+
+export interface SpaFcEntry {
+  id: string;
+  category: SpaFcCategory | string;
+  title: string;
+  competition: string;
+  match_date: string; // YYYY-MM-DD
+  kickoff_time?: string | null;
+  venue: string;
+  score_for?: number | null;
+  score_against?: number | null;
+  outcome?: MatchOutcome | string | null;
+  league_position?: string | null;
+  highlights: string;
+  posted_by?: string | null;
+  author_id?: string | null;
+  created_at?: string;
+}
+
+export interface SpaFcBenchMember {
+  id: string;
+  display_order: number;
+  role_title: string;
+  holder_name: string;
+  track: Track;
+  year_of_study: YearOfStudy;
+  role_note: string;
+  updated_at?: string;
 }
 
 export type PortalView =
@@ -207,4 +285,5 @@ export type PortalView =
   | 'vault'
   | 'events'
   | 'leadership'
-  | 'opportunities';
+  | 'opportunities'
+  | 'sports';

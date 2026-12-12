@@ -631,12 +631,6 @@ export function PortalAuthModal({
               </div>
             )}
 
-            {!isSupabaseConfigured && (
-              <p className="rounded-md bg-[#F4F5F2] px-3 py-2 text-xs text-[#202323] border border-[#D2D43B]">
-                Preview mode: Use either of these (@gmail.com, @yahoo.com, or any other relevant email format) to activate a local {roleTab} session.
-              </p>
-            )}
-
             <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
               <button
                 type="button"

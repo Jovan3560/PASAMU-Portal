@@ -18,6 +18,7 @@ const NAV_ITEMS: { id: PortalView; label: string }[] = [
   { id: 'events', label: 'Events' },
   { id: 'leadership', label: 'Leadership' },
   { id: 'opportunities', label: 'Postgraduate & Jobs' },
+  { id: 'sports', label: 'SPA Football Club' },
 ];
 
 export function Header({
@@ -92,16 +93,20 @@ export function Header({
               </span>
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 ${
-                  currentUser.role === 'lecturer' || currentUser.role === 'admin'
+                  currentUser.role === 'lecturer' ||
+                  currentUser.role === 'admin' ||
+                  currentUser.role === 'sports_manager'
                     ? 'bg-[#D2D43B] text-[#202323]'
                     : 'bg-[#58A75B] text-white'
                 }`}
               >
                 {currentUser.role === 'admin'
                   ? 'ADMIN'
-                  : currentUser.role === 'lecturer'
-                    ? 'LECTURER'
-                    : 'STUDENT'}
+                  : currentUser.role === 'sports_manager'
+                    ? 'SPORTS MANAGER'
+                    : currentUser.role === 'lecturer'
+                      ? 'LECTURER'
+                      : 'STUDENT'}
               </span>
               <button
                 type="button"
@@ -113,13 +118,22 @@ export function Header({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={onOpenAuth}
-              className="hidden sm:inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#236A9F] transition-colors duration-150 hover:bg-[#F4F5F2] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2D43B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#236A9F]"
-            >
-              Portal Sign In
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="hidden sm:inline-flex items-center justify-center rounded-md border border-white/35 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/20 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2D43B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#236A9F]"
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="hidden sm:inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#236A9F] transition-colors duration-150 hover:bg-[#F4F5F2] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D2D43B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#236A9F]"
+              >
+                Sign In
+              </button>
+            </>
           )}
 
           {/* Three-Bar Dropdown Menu Trigger */}
@@ -182,16 +196,20 @@ export function Header({
                       </p>
                       <span
                         className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                          currentUser.role === 'lecturer' || currentUser.role === 'admin'
+                          currentUser.role === 'lecturer' ||
+                          currentUser.role === 'admin' ||
+                          currentUser.role === 'sports_manager'
                             ? 'bg-[#D2D43B] text-[#202323]'
                             : 'bg-[#58A75B] text-white'
                         }`}
                       >
                         {currentUser.role === 'admin'
                           ? 'ADMIN'
-                          : currentUser.role === 'lecturer'
-                            ? 'LECTURER'
-                            : 'STUDENT'}
+                          : currentUser.role === 'sports_manager'
+                            ? 'SPORTS MANAGER'
+                            : currentUser.role === 'lecturer'
+                              ? 'LECTURER'
+                              : 'STUDENT'}
                       </span>
                     </div>
                     <button
@@ -207,16 +225,28 @@ export function Header({
                     </button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onOpenAuth();
-                    }}
-                    className="flex min-h-[40px] w-full items-center justify-center rounded-lg bg-[#236A9F] px-4 text-sm font-semibold text-white hover:bg-[#1b527c]"
-                  >
-                    Portal Sign In
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenAuth();
+                      }}
+                      className="flex min-h-[40px] w-full items-center justify-center rounded-lg border border-[#236A9F]/30 bg-white px-3 text-sm font-semibold text-[#236A9F] hover:bg-[#F4F5F2]"
+                    >
+                      Log In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenAuth();
+                      }}
+                      className="flex min-h-[40px] w-full items-center justify-center rounded-lg bg-[#236A9F] px-3 text-sm font-semibold text-white hover:bg-[#1b527c]"
+                    >
+                      Sign In
+                    </button>
+                  </div>
                 )}
               </div>
             </nav>

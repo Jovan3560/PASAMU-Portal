@@ -10,6 +10,7 @@ import { PasamuEmblem } from './components/PasamuEmblem';
 import { PortalAuthModal } from './components/PortalAuthModal';
 import { ResourceVaultView } from './components/ResourceVaultView';
 import { SchemaInfoModal } from './components/SchemaInfoModal';
+import { SpaFootballClubView } from './components/SpaFootballClubView';
 import { StudioGalleryView } from './components/StudioGalleryView';
 import {
   SEED_PENDING_PROJECTS,
@@ -71,6 +72,12 @@ const PORTAL_SECTIONS: {
     title: 'Postgraduate & Opportunities',
     summary: 'Jobs, internships & industrial attachments',
   },
+  {
+    id: 'sports',
+    index: '07',
+    title: 'SPA Football Club',
+    summary: 'Match results, fixtures, standings & squad progress',
+  },
 ];
 
 export default function App() {
@@ -115,7 +122,8 @@ export default function App() {
       hash === 'vault' ||
       hash === 'events' ||
       hash === 'leadership' ||
-      hash === 'opportunities'
+      hash === 'opportunities' ||
+      hash === 'sports'
     ) {
       setActiveView(hash);
     }
@@ -184,6 +192,8 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    const isStaffReviewer =
+      currentUser?.role === 'lecturer' || currentUser?.role === 'admin';
 
     async function loadProjects() {
       setProjectsLoading(true);
@@ -198,8 +208,18 @@ export default function App() {
                 ...p,
                 track: normalizeTrack(p.track),
               }));
-              setApprovedProjects(all.filter((p) => p.status === 'Approved'));
-              setPendingProjects(all.filter((p) => p.status === 'Pending'));
+              setApprovedProjects(
+                all.filter(
+                  (p) =>
+                    (p.approval_status ?? p.status?.toLowerCase()) === 'approved'
+                )
+              );
+              setPendingProjects(
+                all.filter(
+                  (p) =>
+                    (p.approval_status ?? p.status?.toLowerCase()) !== 'approved'
+                )
+              );
             } else {
               setApprovedProjects(SEED_PROJECTS);
               setPendingProjects(SEED_PENDING_PROJECTS);
@@ -232,7 +252,7 @@ export default function App() {
           );
         }
 
-        if (currentUser?.role === 'lecturer') {
+        if (isStaffReviewer) {
           const { data: pendingData } = await supabase
             .from('projects')
             .select('*')
@@ -241,6 +261,21 @@ export default function App() {
           if (!cancelled) {
             setPendingProjects(
               ((pendingData as StudioProject[]) ?? []).map((p) => ({
+                ...p,
+                track: normalizeTrack(p.track),
+              }))
+            );
+          }
+        } else if (currentUser?.id) {
+          const { data: myPendingData } = await supabase
+            .from('projects')
+            .select('*')
+            .eq('author_id', currentUser.id)
+            .neq('status', 'Approved')
+            .order('created_at', { ascending: false });
+          if (!cancelled) {
+            setPendingProjects(
+              ((myPendingData as StudioProject[]) ?? []).map((p) => ({
                 ...p,
                 track: normalizeTrack(p.track),
               }))
@@ -268,7 +303,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [currentUser?.role]);
+  }, [currentUser?.role, currentUser?.id]);
 
   function persistLocalProjects(approved: StudioProject[], pending: StudioProject[]) {
     if (isSupabaseConfigured) return;
@@ -316,11 +351,22 @@ export default function App() {
   }
 
   function handleProjectSubmitted(newProject: StudioProject) {
-    setPendingProjects((prev) => {
-      const nextPending = [newProject, ...prev];
-      persistLocalProjects(approvedProjects, nextPending);
-      return nextPending;
-    });
+    const isApproved =
+      newProject.approval_status === 'approved' || newProject.status === 'Approved';
+
+    if (isApproved) {
+      setApprovedProjects((prev) => {
+        const nextApproved = [newProject, ...prev];
+        persistLocalProjects(nextApproved, pendingProjects);
+        return nextApproved;
+      });
+    } else {
+      setPendingProjects((prev) => {
+        const nextPending = [newProject, ...prev];
+        persistLocalProjects(approvedProjects, nextPending);
+        return nextPending;
+      });
+    }
   }
 
   async function handleApproveProject(projectId: string, markWinner: boolean) {
@@ -330,18 +376,34 @@ export default function App() {
     if (supabase && isSupabaseConfigured) {
       const { error } = await supabase
         .from('projects')
-        .update({ status: 'Approved', exhibition_winner: markWinner })
+        .update({
+          status: 'Approved',
+          approval_status: 'approved',
+          exhibition_winner: markWinner,
+        })
         .eq('id', projectId);
 
       if (error) {
-        setProjectsError(`Approval failed: ${error.message}`);
-        return;
+        if (error.message.toLowerCase().includes('approval_status')) {
+          const { error: legacyErr } = await supabase
+            .from('projects')
+            .update({ status: 'Approved', exhibition_winner: markWinner })
+            .eq('id', projectId);
+          if (legacyErr) {
+            setProjectsError(`Approval failed: ${legacyErr.message}`);
+            return;
+          }
+        } else {
+          setProjectsError(`Approval failed: ${error.message}`);
+          return;
+        }
       }
     }
 
     const updatedProject: StudioProject = {
       ...target,
       status: 'Approved',
+      approval_status: 'approved',
       exhibition_winner: markWinner,
     };
 
@@ -356,16 +418,31 @@ export default function App() {
     if (supabase && isSupabaseConfigured) {
       const { error } = await supabase
         .from('projects')
-        .update({ status: 'Rejected' })
+        .update({ status: 'Rejected', approval_status: 'rejected' })
         .eq('id', projectId);
 
       if (error) {
-        setProjectsError(`Could not update project status: ${error.message}`);
-        return;
+        if (error.message.toLowerCase().includes('approval_status')) {
+          const { error: legacyErr } = await supabase
+            .from('projects')
+            .update({ status: 'Rejected' })
+            .eq('id', projectId);
+          if (legacyErr) {
+            setProjectsError(`Could not update project status: ${legacyErr.message}`);
+            return;
+          }
+        } else {
+          setProjectsError(`Could not update project status: ${error.message}`);
+          return;
+        }
       }
     }
 
-    const nextPending = pendingProjects.filter((p) => p.id !== projectId);
+    const nextPending = pendingProjects.map((p) =>
+      p.id === projectId
+        ? { ...p, status: 'Rejected' as const, approval_status: 'rejected' as const }
+        : p
+    );
     setPendingProjects(nextPending);
     persistLocalProjects(approvedProjects, nextPending);
   }
@@ -422,7 +499,7 @@ export default function App() {
                 <span>
                   {savedMember
                     ? `Digital ID · ${savedMember.pasamu_id}`
-                    : 'Register Digital Membership'}
+                    : 'Become a Member'}
                 </span>
               </button>
 
@@ -515,9 +592,12 @@ export default function App() {
             currentUser={currentUser}
             onOpenAuth={() => setIsAuthOpen(true)}
             projects={approvedProjects}
+            pendingProjects={pendingProjects}
             loading={projectsLoading}
             errorMsg={projectsError}
             onProjectSubmitted={handleProjectSubmitted}
+            onApproveProject={handleApproveProject}
+            onRejectProject={handleRejectProject}
           />
         )}
         {activeView === 'updates' && (
@@ -529,11 +609,22 @@ export default function App() {
             onRejectProject={handleRejectProject}
           />
         )}
-        {activeView === 'vault' && <ResourceVaultView />}
+        {activeView === 'vault' && (
+          <ResourceVaultView
+            currentUser={currentUser}
+            onOpenAuth={() => setIsAuthOpen(true)}
+          />
+        )}
         {activeView === 'events' && <EventsFeedView />}
         {activeView === 'leadership' && <LeadershipDirectoryView />}
         {activeView === 'opportunities' && (
           <OpportunitiesBoardView
+            currentUser={currentUser}
+            onOpenAuth={() => setIsAuthOpen(true)}
+          />
+        )}
+        {activeView === 'sports' && (
+          <SpaFootballClubView
             currentUser={currentUser}
             onOpenAuth={() => setIsAuthOpen(true)}
           />
@@ -609,17 +700,17 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setIsMembershipOpen(true)}
-              className="text-[#398FC9] hover:text-[#236A9F] hover:underline"
+              onClick={() => handleNavigate('sports')}
+              className="hover:text-[#398FC9]"
             >
-              Digital Membership
+              SPA Football Club
             </button>
             <button
               type="button"
-              onClick={() => setIsSchemaOpen(true)}
-              className="text-slate-600 hover:text-[#398FC9]"
+              onClick={() => setIsMembershipOpen(true)}
+              className="text-[#398FC9] hover:text-[#236A9F] hover:underline"
             >
-              Supabase SQL
+              Membership
             </button>
           </div>
         </div>
