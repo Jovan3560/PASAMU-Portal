@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GraduationCap, ShieldCheck, UserCheck, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { ACADEMIC_TRACKS, type Track, type UserProfile, type UserRole, type YearOfStudy } from '../types/pasamu';
+import { ACADEMIC_TRACKS, normalizeTrack, type Track, type UserProfile, type UserRole, type YearOfStudy } from '../types/pasamu';
 
 interface PortalAuthModalProps {
   isOpen: boolean;
@@ -43,13 +43,13 @@ export function PortalAuthModal({
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [track, setTrack] = useState<Track>('Urban and Regional Planning');
 
   const [admissionNumber, setAdmissionNumber] = useState('');
   const [yearOfStudy, setYearOfStudy] = useState<YearOfStudy>('4th Year');
 
-  const [staffPfNumber, setStaffPfNumber] = useState('');
   const [academicTitle, setAcademicTitle] = useState('Lecturer · Studio Master');
 
   const [submitting, setSubmitting] = useState(false);
@@ -62,11 +62,13 @@ export function PortalAuthModal({
 
   function switchRole(nextRole: UserRole) {
     setRoleTab(nextRole);
+    setConfirmPassword('');
     setFeedback(null);
   }
 
   function switchMode(nextMode: 'login' | 'register') {
     setAuthMode(nextMode);
+    setConfirmPassword('');
     setFeedback(null);
   }
 
@@ -99,6 +101,13 @@ export function PortalAuthModal({
     }
 
     if (authMode === 'register') {
+      if (password !== confirmPassword) {
+        setFeedback({
+          type: 'error',
+          message: 'Passwords do not match',
+        });
+        return;
+      }
       if (!fullName.trim()) {
         setFeedback({ type: 'error', message: 'Full name is required.' });
         return;
@@ -107,10 +116,10 @@ export function PortalAuthModal({
         setFeedback({ type: 'error', message: 'Admission Number is required for students.' });
         return;
       }
-      if (roleTab === 'lecturer' && (!staffPfNumber.trim() || !academicTitle.trim())) {
+      if (roleTab === 'lecturer' && !academicTitle.trim()) {
         setFeedback({
           type: 'error',
-          message: 'Staff PF Number and Academic Title / Studio Role are required for lecturers.',
+          message: 'Academic Title / Studio Role is required for lecturers.',
         });
         return;
       }
@@ -140,7 +149,7 @@ export function PortalAuthModal({
                   track,
                   admission_number: null,
                   year_of_study: null,
-                  staff_pf_number: staffPfNumber.trim().toUpperCase(),
+                  staff_pf_number: null,
                   academic_title: academicTitle.trim(),
                 };
 
@@ -202,7 +211,7 @@ export function PortalAuthModal({
             role: (meta.role as UserRole) ?? roleTab,
             full_name: meta.full_name ?? normalizedEmail.split('@')[0],
             email: normalizedEmail,
-            track: (meta.track as Track) ?? 'Urban and Regional Planning',
+            track: normalizeTrack((meta.track as string | undefined) ?? null),
             admission_number: meta.admission_number ?? null,
             year_of_study: meta.year_of_study ?? null,
             staff_pf_number: meta.staff_pf_number ?? null,
@@ -244,7 +253,7 @@ export function PortalAuthModal({
           track,
           admission_number: roleTab === 'student' ? admissionNumber.trim().toUpperCase() : null,
           year_of_study: roleTab === 'student' ? yearOfStudy : null,
-          staff_pf_number: roleTab === 'lecturer' ? staffPfNumber.trim().toUpperCase() : null,
+          staff_pf_number: null,
           academic_title: roleTab === 'lecturer' ? academicTitle.trim() : null,
           created_at: new Date().toISOString(),
         };
@@ -278,7 +287,7 @@ export function PortalAuthModal({
                 full_name: 'Dr. Tobias Omondi Onyango',
                 email: normalizedEmail,
                 track: 'Urban and Regional Planning',
-                staff_pf_number: 'MSU/PF/1084',
+                staff_pf_number: null,
                 academic_title: 'Senior Lecturer · Urban Design & Spatial Lab Coordinator',
               }
             : {
@@ -381,7 +390,7 @@ export function PortalAuthModal({
           </div>
 
           {/* Sign In / Register Switch */}
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center border-b border-slate-200 pb-3">
             <div className="flex items-center gap-4 text-xs font-semibold">
               <button
                 type="button"
@@ -406,10 +415,6 @@ export function PortalAuthModal({
                 {roleTab === 'student' ? 'Student Register' : 'Lecturer Register'}
               </button>
             </div>
-
-            <span className="font-mono text-[11px] text-[#398FC9]">
-              Any Valid Email
-            </span>
           </div>
 
           {feedback && (
@@ -516,7 +521,6 @@ export function PortalAuthModal({
                       <option value="2nd Year">2nd Year</option>
                       <option value="3rd Year">3rd Year</option>
                       <option value="4th Year">4th Year</option>
-                      <option value="5th Year">5th Year</option>
                     </select>
                   </div>
                 </div>
@@ -545,46 +549,26 @@ export function PortalAuthModal({
             )}
 
             {authMode === 'register' && roleTab === 'lecturer' && (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="auth-pf"
-                      className="block text-xs font-semibold text-[#202323]"
-                    >
-                      Staff PF Number
-                    </label>
-                    <input
-                      id="auth-pf"
-                      type="text"
-                      required
-                      value={staffPfNumber}
-                      onChange={(e) => setStaffPfNumber(e.target.value)}
-                      placeholder="e.g. MSU/PF/1084"
-                      className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="auth-dept-track"
-                      className="block text-xs font-semibold text-[#202323]"
-                    >
-                      Department Track
-                    </label>
-                    <select
-                      id="auth-dept-track"
-                      value={track}
-                      onChange={(e) => setTrack(e.target.value as Track)}
-                      className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
-                    >
-                      {ACADEMIC_TRACKS.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="auth-dept-track"
+                    className="block text-xs font-semibold text-[#202323]"
+                  >
+                    Department Track
+                  </label>
+                  <select
+                    id="auth-dept-track"
+                    value={track}
+                    onChange={(e) => setTrack(e.target.value as Track)}
+                    className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
+                  >
+                    {ACADEMIC_TRACKS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -604,7 +588,7 @@ export function PortalAuthModal({
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
                 </div>
-              </>
+              </div>
             )}
 
             <div>
@@ -625,6 +609,27 @@ export function PortalAuthModal({
                 className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
               />
             </div>
+
+            {authMode === 'register' && (
+              <div>
+                <label
+                  htmlFor="auth-confirm-password"
+                  className="block text-xs font-semibold text-[#202323]"
+                >
+                  Confirm Password
+                </label>
+                <input
+                  id="auth-confirm-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
+                />
+              </div>
+            )}
 
             {!isSupabaseConfigured && (
               <p className="rounded-md bg-[#F4F5F2] px-3 py-2 text-xs text-[#202323] border border-[#D2D43B]">

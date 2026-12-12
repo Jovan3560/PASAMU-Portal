@@ -6,7 +6,12 @@ import { ACADEMIC_TRACKS, type LeadershipMember, type Track } from '../types/pas
 import { LeaderAvatar } from './ArchitecturalPlate';
 
 function normalizeLeadershipTrack(track?: string | null): Track {
-  if (track === 'Geospatial Information Systems') return 'Geospatial Information Systems';
+  if (
+    track === 'Geospatial Information Science' ||
+    track === 'Geospatial Information Systems'
+  ) {
+    return 'Geospatial Information Science';
+  }
   if (track === 'Disaster Management') return 'Disaster Management';
   return 'Urban and Regional Planning';
 }

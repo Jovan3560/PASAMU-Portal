@@ -1,17 +1,29 @@
 export const ACADEMIC_TRACKS = [
   'Urban and Regional Planning',
-  'Geospatial Information Systems',
+  'Geospatial Information Science',
   'Disaster Management',
 ] as const;
 
 export type Track = (typeof ACADEMIC_TRACKS)[number];
 
+export function normalizeTrack(track?: string | null): Track {
+  if (
+    track === 'Geospatial Information Science' ||
+    track === 'Geospatial Information Systems'
+  ) {
+    return 'Geospatial Information Science';
+  }
+  if (track === 'Disaster Management') {
+    return 'Disaster Management';
+  }
+  return 'Urban and Regional Planning';
+}
+
 export type YearOfStudy =
   | '1st Year'
   | '2nd Year'
   | '3rd Year'
-  | '4th Year'
-  | '5th Year';
+  | '4th Year';
 
 export type ProjectStatus = 'Approved' | 'Pending' | 'Rejected';
 
@@ -21,7 +33,7 @@ export type ProjectStage =
   | 'Jury Ready'
   | 'Final Showcase';
 
-export type UserRole = 'student' | 'lecturer';
+export type UserRole = 'student' | 'lecturer' | 'admin';
 
 export interface UserProfile {
   id: string;
@@ -136,6 +148,35 @@ export interface PasamuEvent {
   created_at?: string;
 }
 
+export const OPPORTUNITY_TYPES = [
+  'Jobs',
+  'Internships',
+  'Industrial Attachments',
+  'Postgraduate Fellowships',
+] as const;
+
+export type OpportunityType = (typeof OPPORTUNITY_TYPES)[number];
+
+export type OpportunityStatus = 'Open' | 'Closed';
+
+export interface PostgraduateOpportunity {
+  id: string;
+  title: string;
+  opportunity_type: OpportunityType | string;
+  organization: string;
+  location: string;
+  track: Track | string;
+  deadline: string; // YYYY-MM-DD
+  eligibility: string;
+  description?: string | null;
+  apply_url?: string | null;
+  contact_email?: string | null;
+  status: OpportunityStatus | string;
+  posted_by?: string | null;
+  author_id?: string | null;
+  created_at?: string;
+}
+
 export interface LeadershipMember {
   id: string;
   full_name: string;
@@ -160,4 +201,10 @@ export interface DigitalMember {
   created_at?: string;
 }
 
-export type PortalView = 'studio' | 'updates' | 'vault' | 'events' | 'leadership';
+export type PortalView =
+  | 'studio'
+  | 'updates'
+  | 'vault'
+  | 'events'
+  | 'leadership'
+  | 'opportunities';

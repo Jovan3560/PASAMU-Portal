@@ -5,24 +5,24 @@ import { Header } from './components/Header';
 import { LeadershipDirectoryView } from './components/LeadershipDirectoryView';
 import { LecturerUpdatesView } from './components/LecturerUpdatesView';
 import { MembershipModal } from './components/MembershipModal';
+import { OpportunitiesBoardView } from './components/OpportunitiesBoardView';
 import { PasamuEmblem } from './components/PasamuEmblem';
 import { PortalAuthModal } from './components/PortalAuthModal';
 import { ResourceVaultView } from './components/ResourceVaultView';
 import { SchemaInfoModal } from './components/SchemaInfoModal';
 import { StudioGalleryView } from './components/StudioGalleryView';
 import {
-  HERO_STUDIO_IMAGE,
   SEED_PENDING_PROJECTS,
   SEED_PROJECTS,
 } from './data/seedData';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import type {
-  DigitalMember,
-  PortalView,
-  StudioProject,
-  Track,
-  UserProfile,
-  UserRole,
+import {
+  normalizeTrack,
+  type DigitalMember,
+  type PortalView,
+  type StudioProject,
+  type UserProfile,
+  type UserRole,
 } from './types/pasamu';
 
 const MEMBER_STORAGE_KEY = 'pasamu_digital_member_v1';
@@ -65,6 +65,12 @@ const PORTAL_SECTIONS: {
     title: 'Executive Council',
     summary: 'Student representatives & studio leads',
   },
+  {
+    id: 'opportunities',
+    index: '06',
+    title: 'Postgraduate & Opportunities',
+    summary: 'Jobs, internships & industrial attachments',
+  },
 ];
 
 export default function App() {
@@ -72,13 +78,14 @@ export default function App() {
   const [isMembershipOpen, setIsMembershipOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isSchemaOpen, setIsSchemaOpen] = useState(false);
-  const [heroImageError, setHeroImageError] = useState(false);
 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     if (isSupabaseConfigured) return null;
     try {
       const raw = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as UserProfile) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as UserProfile;
+      return { ...parsed, track: normalizeTrack(parsed.track) };
     } catch {
       return null;
     }
@@ -87,7 +94,9 @@ export default function App() {
   const [savedMember, setSavedMember] = useState<DigitalMember | null>(() => {
     try {
       const raw = localStorage.getItem(MEMBER_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as DigitalMember) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as DigitalMember;
+      return { ...parsed, track: normalizeTrack(parsed.track) };
     } catch {
       return null;
     }
@@ -105,7 +114,8 @@ export default function App() {
       hash === 'updates' ||
       hash === 'vault' ||
       hash === 'events' ||
-      hash === 'leadership'
+      hash === 'leadership' ||
+      hash === 'opportunities'
     ) {
       setActiveView(hash);
     }
@@ -127,14 +137,15 @@ export default function App() {
       if (!active) return;
 
       if (data) {
-        setCurrentUser(data as UserProfile);
+        const profile = data as UserProfile;
+        setCurrentUser({ ...profile, track: normalizeTrack(profile.track) });
       } else {
         setCurrentUser({
           id: userId,
           role: (meta.role as UserRole) ?? (email.endsWith('@maseno.ac.ke') ? 'lecturer' : 'student'),
           full_name: (meta.full_name as string) ?? email.split('@')[0],
           email,
-          track: (meta.track as Track) ?? 'Urban and Regional Planning',
+          track: normalizeTrack((meta.track as string | undefined) ?? null),
           admission_number: (meta.admission_number as string | undefined) ?? null,
           year_of_study: (meta.year_of_study as UserProfile['year_of_study']) ?? null,
           staff_pf_number: (meta.staff_pf_number as string | undefined) ?? null,
@@ -183,7 +194,10 @@ export default function App() {
           try {
             const raw = localStorage.getItem(LOCAL_PROJECTS_STORAGE_KEY);
             if (raw) {
-              const all = JSON.parse(raw) as StudioProject[];
+              const all = (JSON.parse(raw) as StudioProject[]).map((p) => ({
+                ...p,
+                track: normalizeTrack(p.track),
+              }));
               setApprovedProjects(all.filter((p) => p.status === 'Approved'));
               setPendingProjects(all.filter((p) => p.status === 'Pending'));
             } else {
@@ -210,7 +224,12 @@ export default function App() {
         if (approvedErr) throw approvedErr;
 
         if (!cancelled) {
-          setApprovedProjects((approvedData as StudioProject[]) ?? []);
+          setApprovedProjects(
+            ((approvedData as StudioProject[]) ?? []).map((p) => ({
+              ...p,
+              track: normalizeTrack(p.track),
+            }))
+          );
         }
 
         if (currentUser?.role === 'lecturer') {
@@ -220,7 +239,12 @@ export default function App() {
             .eq('status', 'Pending')
             .order('created_at', { ascending: false });
           if (!cancelled) {
-            setPendingProjects((pendingData as StudioProject[]) ?? []);
+            setPendingProjects(
+              ((pendingData as StudioProject[]) ?? []).map((p) => ({
+                ...p,
+                track: normalizeTrack(p.track),
+              }))
+            );
           }
         } else if (!cancelled) {
           setPendingProjects([]);
@@ -365,81 +389,56 @@ export default function App() {
         currentUser={currentUser}
       />
 
-      {/* Architectural Split Hero */}
+      {/* Clean Institutional Hero */}
       <section className="border-b border-slate-200 bg-white drafting-grid">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-          <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-12">
-            {/* Left Column: Institutional Typographic Hierarchy */}
-            <div className="flex flex-col justify-between lg:col-span-6">
-              <div className="space-y-5">
-                <div className="flex items-center gap-3">
-                  <PasamuEmblem
-                    className="w-9 h-9 rounded-full bg-white p-0.5 object-contain shadow-sm border border-[#398FC9]/25"
-                    alt="PASAMU Official Emblem"
-                  />
-                  <p className="text-xs font-mono font-semibold tracking-wider text-[#236A9F] uppercase">
-                    Maseno University · School of Planning &amp; Architecture
-                  </p>
-                </div>
-
-                <h1 className="font-display text-3xl font-bold tracking-tight text-[#202323] sm:text-4xl lg:text-5xl leading-[1.12] text-balance">
-                  Designing resilient East African spaces and settlements.
-                </h1>
-
-                <p className="max-w-xl text-base text-[#202323]/80 leading-relaxed">
-                  The official dual-role studio portal for the Planning and Architecture Student Association of Maseno University. Showcase studio work-in-progress, engage in faculty critiques, access spatial datasets, and issue your verified digital membership ID.
-                </p>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => setIsMembershipOpen(true)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#236A9F] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1b527c] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] focus-visible:ring-offset-2"
-                >
-                  <IdCard className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {savedMember
-                      ? `Digital ID · ${savedMember.pasamu_id}`
-                      : 'Register Digital Membership'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('updates')}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#58A75B] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#48904b] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] focus-visible:ring-offset-2"
-                >
-                  <span>Faculty Updates &amp; Crits</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+          <div className="max-w-3xl space-y-5">
+            <div className="flex items-center gap-3">
+              <img
+                src="/assets/aistudio/images_b9df20f1.jpg"
+                alt="Maseno University Official Logo"
+                className="w-10 h-10 shrink-0 rounded-full bg-white p-0.5 object-contain shadow-sm border border-[#398FC9]/25"
+              />
+              <p className="text-xs font-mono font-semibold tracking-wider text-[#236A9F] uppercase">
+                Maseno University · School of Planning &amp; Architecture
+              </p>
             </div>
 
-            {/* Right Column: Matching-Height Studio Pavilion Photograph */}
-            <div className="lg:col-span-6">
-              <div className="h-full min-h-[260px] overflow-hidden rounded-xl border border-[#398FC9]/25 bg-[#F4F5F2]">
-                {!heroImageError ? (
-                  <img
-                    src={HERO_STUDIO_IMAGE}
-                    alt="Maseno University timber and stone architecture studio pavilion overlooking green ridges at golden hour"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImageError(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full min-h-[260px] items-center justify-center bg-[#236A9F] p-8 text-white">
-                    <p className="font-display text-lg font-semibold text-white">
-                      PASAMU · Studio &amp; Spatial Planning Commons
-                    </p>
-                  </div>
-                )}
-              </div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#202323] sm:text-4xl lg:text-5xl leading-[1.12] text-balance">
+              Designing resilient East African spaces and settlements.
+            </h1>
+
+            <p className="max-w-2xl text-base text-[#202323]/80 leading-relaxed">
+              The official dual-role studio portal for the Planning and Architecture Student Association of Maseno University. Showcase studio work-in-progress, engage in faculty critiques, access spatial datasets, and issue your verified digital membership ID.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setIsMembershipOpen(true)}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[#236A9F] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#1b527c] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] focus-visible:ring-offset-2"
+              >
+                <IdCard className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {savedMember
+                    ? `Digital ID · ${savedMember.pasamu_id}`
+                    : 'Register Digital Membership'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNavigate('updates')}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#58A75B] px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#48904b] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] focus-visible:ring-offset-2"
+              >
+                <span>Faculty Updates &amp; Crits</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          {/* Full-Width 5-Column Portal Index Strip Below Hero Split */}
-          <div className="mt-10 grid grid-cols-1 gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Full-Width 3x2 Portal Index Grid Below Hero */}
+          <div className="mt-8 grid grid-cols-1 gap-3 border-t border-slate-200 pt-6 sm:grid-cols-2 lg:grid-cols-3">
             {PORTAL_SECTIONS.map((sec) => {
               const isActive = activeView === sec.id;
               return (
@@ -533,6 +532,12 @@ export default function App() {
         {activeView === 'vault' && <ResourceVaultView />}
         {activeView === 'events' && <EventsFeedView />}
         {activeView === 'leadership' && <LeadershipDirectoryView />}
+        {activeView === 'opportunities' && (
+          <OpportunitiesBoardView
+            currentUser={currentUser}
+            onOpenAuth={() => setIsAuthOpen(true)}
+          />
+        )}
       </main>
 
       {/* Clean Institutional Footer */}
@@ -545,10 +550,16 @@ export default function App() {
             />
             <div className="space-y-0.5">
               <p className="font-display text-base font-bold text-[#236A9F]">
-                PASAMU — Maseno University
+                Planning and Architecture Students Association
               </p>
               <p className="text-xs text-slate-600">
-                Planning &amp; Architecture Student Association · Kisumu–Busia Highway, Maseno, Kenya
+                Email:{' '}
+                <a
+                  href="mailto:pasamu.msu@gmail.com"
+                  className="font-medium text-[#236A9F] hover:text-[#398FC9] hover:underline"
+                >
+                  pasamu.msu@gmail.com
+                </a>
               </p>
             </div>
           </div>
@@ -588,6 +599,13 @@ export default function App() {
               className="hover:text-[#398FC9]"
             >
               Leadership
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('opportunities')}
+              className="hover:text-[#398FC9]"
+            >
+              Postgraduate &amp; Jobs
             </button>
             <button
               type="button"

@@ -17,6 +17,7 @@ const NAV_ITEMS: { id: PortalView; label: string }[] = [
   { id: 'vault', label: 'Vault' },
   { id: 'events', label: 'Events' },
   { id: 'leadership', label: 'Leadership' },
+  { id: 'opportunities', label: 'Postgraduate & Jobs' },
 ];
 
 export function Header({
@@ -91,12 +92,16 @@ export function Header({
               </span>
               <span
                 className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 ${
-                  currentUser.role === 'lecturer'
+                  currentUser.role === 'lecturer' || currentUser.role === 'admin'
                     ? 'bg-[#D2D43B] text-[#202323]'
                     : 'bg-[#58A75B] text-white'
                 }`}
               >
-                {currentUser.role === 'lecturer' ? 'LECTURER' : 'STUDENT'}
+                {currentUser.role === 'admin'
+                  ? 'ADMIN'
+                  : currentUser.role === 'lecturer'
+                    ? 'LECTURER'
+                    : 'STUDENT'}
               </span>
               <button
                 type="button"
@@ -177,12 +182,16 @@ export function Header({
                       </p>
                       <span
                         className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                          currentUser.role === 'lecturer'
+                          currentUser.role === 'lecturer' || currentUser.role === 'admin'
                             ? 'bg-[#D2D43B] text-[#202323]'
                             : 'bg-[#58A75B] text-white'
                         }`}
                       >
-                        {currentUser.role === 'lecturer' ? 'LECTURER' : 'STUDENT'}
+                        {currentUser.role === 'admin'
+                          ? 'ADMIN'
+                          : currentUser.role === 'lecturer'
+                            ? 'LECTURER'
+                            : 'STUDENT'}
                       </span>
                     </div>
                     <button

@@ -40,7 +40,7 @@ export function SchemaInfoModal({ isOpen, onClose }: SchemaInfoModalProps) {
               Supabase Database Schema Reference
             </h2>
             <p className="text-xs text-slate-600">
-              Tables: profiles, projects, lecturer_updates, studio_discussions, resources, events, leadership, and members
+              Tables: profiles, projects, lecturer_updates, studio_discussions, resources, events, leadership, members, and postgraduate_opportunities
             </p>
           </div>
           <div className="flex items-center gap-2">

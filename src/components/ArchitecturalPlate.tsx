@@ -33,7 +33,7 @@ export function ProjectPlate({
   }
 
   const isPlanning = track === 'Urban and Regional Planning';
-  const isGis = track === 'Geospatial Information Systems';
+  const isGis = track === 'Geospatial Information Science';
 
   return (
     <div

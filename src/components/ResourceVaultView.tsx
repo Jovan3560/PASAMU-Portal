@@ -39,14 +39,17 @@ export function ResourceVaultView() {
   function resolveResourceTrack(res: AcademicResource): Track {
     if (
       res.track === 'Urban and Regional Planning' ||
-      res.track === 'Geospatial Information Systems' ||
+      res.track === 'Geospatial Information Science' ||
       res.track === 'Disaster Management'
     ) {
       return res.track;
     }
+    if (res.track === 'Geospatial Information Systems') {
+      return 'Geospatial Information Science';
+    }
     const code = (res.course_code ?? '').toUpperCase();
     if (res.category === 'GIS_Data' || code.includes('GIS')) {
-      return 'Geospatial Information Systems';
+      return 'Geospatial Information Science';
     }
     if (code.includes('DMG') || (res.title ?? '').toLowerCase().includes('disaster')) {
       return 'Disaster Management';

@@ -3,6 +3,7 @@ import { Award, MessageSquare, Plus, Search, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   ACADEMIC_TRACKS,
+  normalizeTrack,
   type ProjectStage,
   type StudioProject,
   type Track,
@@ -27,7 +28,6 @@ const YEARS: ('All' | YearOfStudy)[] = [
   '2nd Year',
   '3rd Year',
   '4th Year',
-  '5th Year',
 ];
 
 const TRACKS: ('All' | Track)[] = ['All', ...ACADEMIC_TRACKS];
@@ -99,7 +99,7 @@ export function StudioGalleryView({
         if (selectedYear !== 'All' && p.year_of_study !== selectedYear) {
           return false;
         }
-        if (selectedTrack !== 'All' && p.track !== selectedTrack) {
+        if (selectedTrack !== 'All' && normalizeTrack(p.track) !== selectedTrack) {
           return false;
         }
         const projectStage = p.stage ?? 'Final Showcase';
@@ -775,7 +775,6 @@ export function StudioGalleryView({
                     <option value="2nd Year">2nd Year</option>
                     <option value="3rd Year">3rd Year</option>
                     <option value="4th Year">4th Year</option>
-                    <option value="5th Year">5th Year</option>
                   </select>
                 </div>
               </div>
