@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Award, MessageSquare, Plus, Search, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type {
-  ProjectStage,
-  StudioProject,
-  Track,
-  UserProfile,
-  YearOfStudy,
+import {
+  ACADEMIC_TRACKS,
+  type ProjectStage,
+  type StudioProject,
+  type Track,
+  type UserProfile,
+  type YearOfStudy,
 } from '../types/pasamu';
 import { ProjectPlate } from './ArchitecturalPlate';
 import { StudioDiscussionThread } from './StudioDiscussionThread';
@@ -29,11 +30,7 @@ const YEARS: ('All' | YearOfStudy)[] = [
   '5th Year',
 ];
 
-const TRACKS: ('All' | Track)[] = [
-  'All',
-  'Architecture',
-  'Urban & Regional Planning',
-];
+const TRACKS: ('All' | Track)[] = ['All', ...ACADEMIC_TRACKS];
 
 const STAGE_FILTERS: { id: 'All' | 'wip' | 'Final Showcase'; label: string }[] = [
   { id: 'All', label: 'All Stages' },
@@ -72,7 +69,7 @@ export function StudioGalleryView({
 
   const [formTitle, setFormTitle] = useState('');
   const [formStudent, setFormStudent] = useState('');
-  const [formTrack, setFormTrack] = useState<Track>('Architecture');
+  const [formTrack, setFormTrack] = useState<Track>('Urban and Regional Planning');
   const [formYear, setFormYear] = useState<YearOfStudy>('4th Year');
   const [formCourseCode, setFormCourseCode] = useState('');
   const [formShowcaseType, setFormShowcaseType] = useState<'wip' | 'final'>('wip');
@@ -114,10 +111,10 @@ export function StudioGalleryView({
         }
         if (query) {
           const tagsStr = normalizeTags(p.tags).join(' ').toLowerCase();
-          const courseMatch = p.course_code.toLowerCase().includes(query);
+          const courseMatch = (p.course_code ?? '').toLowerCase().includes(query);
           const tagMatch = tagsStr.includes(query);
-          const titleMatch = p.title.toLowerCase().includes(query);
-          const studentMatch = p.student_name.toLowerCase().includes(query);
+          const titleMatch = (p.title ?? '').toLowerCase().includes(query);
+          const studentMatch = (p.student_name ?? '').toLowerCase().includes(query);
           if (!courseMatch && !tagMatch && !titleMatch && !studentMatch) {
             return false;
           }
@@ -733,7 +730,7 @@ export function StudioGalleryView({
                     required
                     value={formCourseCode}
                     onChange={(e) => setFormCourseCode(e.target.value)}
-                    placeholder="e.g. ARC 401 or URP 304"
+                    placeholder="e.g. URP 402, GIS 301, or DMG 304"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
                 </div>
@@ -753,10 +750,11 @@ export function StudioGalleryView({
                     onChange={(e) => setFormTrack(e.target.value as Track)}
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   >
-                    <option value="Architecture">Architecture</option>
-                    <option value="Urban & Regional Planning">
-                      Urban &amp; Regional Planning
-                    </option>
+                    {ACADEMIC_TRACKS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

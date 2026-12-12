@@ -1,14 +1,72 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Linkedin, Mail } from 'lucide-react';
 import { SEED_LEADERSHIP } from '../data/seedData';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { LeadershipMember } from '../types/pasamu';
+import { ACADEMIC_TRACKS, type LeadershipMember, type Track } from '../types/pasamu';
 import { LeaderAvatar } from './ArchitecturalPlate';
+
+function normalizeLeadershipTrack(track?: string | null): Track {
+  if (track === 'Geospatial Information Systems') return 'Geospatial Information Systems';
+  if (track === 'Disaster Management') return 'Disaster Management';
+  return 'Urban and Regional Planning';
+}
+
+function mergeLeadershipPosts(liveRows: LeadershipMember[]): LeadershipMember[] {
+  const normalizedLive = liveRows.map((row) => ({
+    ...row,
+    track: normalizeLeadershipTrack(row.track),
+  }));
+
+  if (normalizedLive.length >= SEED_LEADERSHIP.length) {
+    return [...normalizedLive].sort((a, b) => a.display_order - b.display_order);
+  }
+
+  const usedIds = new Set<string>();
+  const matchedByOrder = new Map<number, LeadershipMember>();
+
+  // 1. Match live rows by exact post title first
+  for (const seed of SEED_LEADERSHIP) {
+    const seedRole = seed.role.trim().toLowerCase();
+    const roleMatch = normalizedLive.find(
+      (row) => !usedIds.has(row.id) && (row.role ?? '').trim().toLowerCase() === seedRole
+    );
+    if (roleMatch) {
+      usedIds.add(roleMatch.id);
+      matchedByOrder.set(seed.display_order, roleMatch);
+    }
+  }
+
+  // 2. Match remaining live rows by display_order if slot is still open
+  for (const seed of SEED_LEADERSHIP) {
+    if (matchedByOrder.has(seed.display_order)) continue;
+    const orderMatch = normalizedLive.find(
+      (row) => !usedIds.has(row.id) && row.display_order === seed.display_order
+    );
+    if (orderMatch) {
+      usedIds.add(orderMatch.id);
+      matchedByOrder.set(seed.display_order, orderMatch);
+    }
+  }
+
+  return SEED_LEADERSHIP.map((seed) => {
+    const live = matchedByOrder.get(seed.display_order);
+    if (!live) return seed;
+    const isChapterRep = seed.display_order >= 7 && seed.display_order <= 9;
+    return {
+      ...seed,
+      ...live,
+      role: seed.role,
+      display_order: seed.display_order,
+      track: isChapterRep ? seed.track : normalizeLeadershipTrack(live.track || seed.track),
+    };
+  }).sort((a, b) => a.display_order - b.display_order);
+}
 
 export function LeadershipDirectoryView() {
   const [leaders, setLeaders] = useState<LeadershipMember[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [selectedTrack, setSelectedTrack] = useState<'All' | Track>('All');
 
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +94,8 @@ export function LeadershipDirectoryView() {
         if (error) throw error;
 
         if (!cancelled) {
-          setLeaders((data as LeadershipMember[]) ?? []);
+          const rows = (data as LeadershipMember[] | null) ?? [];
+          setLeaders(mergeLeadershipPosts(rows));
         }
       } catch (err) {
         if (!cancelled) {
@@ -60,6 +119,11 @@ export function LeadershipDirectoryView() {
     };
   }, []);
 
+  const filteredLeaders = useMemo(() => {
+    if (selectedTrack === 'All') return leaders;
+    return leaders.filter((leader) => leader.track === selectedTrack);
+  }, [leaders, selectedTrack]);
+
   return (
     <section aria-labelledby="leadership-heading" className="space-y-8">
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
@@ -79,8 +143,32 @@ export function LeadershipDirectoryView() {
         </div>
 
         <span className="text-xs font-mono text-slate-600 tabular-nums shrink-0">
-          {leaders.length} council {leaders.length === 1 ? 'officer' : 'officers'}
+          {filteredLeaders.length} council {filteredLeaders.length === 1 ? 'officer' : 'officers'}
         </span>
+      </div>
+
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        role="group"
+        aria-label="Filter executive council by track"
+      >
+        {(['All', ...ACADEMIC_TRACKS] as const).map((track) => {
+          const active = selectedTrack === track;
+          return (
+            <button
+              key={track}
+              type="button"
+              onClick={() => setSelectedTrack(track)}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] ${
+                active
+                  ? 'bg-[#398FC9] text-white'
+                  : 'bg-white border border-slate-200 text-[#202323] hover:border-[#398FC9]/50'
+              }`}
+            >
+              {track === 'All' ? 'All Tracks' : track}
+            </button>
+          );
+        })}
       </div>
 
       {errorMsg && (
@@ -101,18 +189,18 @@ export function LeadershipDirectoryView() {
             />
           ))}
         </div>
-      ) : leaders.length === 0 ? (
+      ) : filteredLeaders.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
           <p className="font-display text-lg font-semibold text-[#202323]">
             No executive council records found
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            Populate the leadership table in Supabase to display council officers.
+            No officers listed under this track filter yet.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {leaders.map((leader) => (
+          {filteredLeaders.map((leader) => (
             <article
               key={leader.id}
               className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 transition-shadow duration-200 hover:border-[#398FC9]/40 hover:shadow-sm"
@@ -126,9 +214,14 @@ export function LeadershipDirectoryView() {
                   />
 
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-xs font-semibold text-[#236A9F] tabular-nums">
-                      {String(leader.display_order).padStart(2, '0')} · {leader.role}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-sm bg-[#236A9F]/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#236A9F] tabular-nums">
+                        {String(leader.display_order).padStart(2, '0')}
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-[#236A9F]">
+                        {leader.role}
+                      </span>
+                    </div>
                     <h3 className="mt-1 font-display text-lg font-bold leading-snug text-[#202323]">
                       {leader.full_name}
                     </h3>

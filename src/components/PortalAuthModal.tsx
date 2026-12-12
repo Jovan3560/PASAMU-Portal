@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GraduationCap, ShieldCheck, UserCheck, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { Track, UserProfile, UserRole, YearOfStudy } from '../types/pasamu';
+import { ACADEMIC_TRACKS, type Track, type UserProfile, type UserRole, type YearOfStudy } from '../types/pasamu';
 
 interface PortalAuthModalProps {
   isOpen: boolean;
@@ -44,7 +44,7 @@ export function PortalAuthModal({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [track, setTrack] = useState<Track>('Architecture');
+  const [track, setTrack] = useState<Track>('Urban and Regional Planning');
 
   const [admissionNumber, setAdmissionNumber] = useState('');
   const [yearOfStudy, setYearOfStudy] = useState<YearOfStudy>('4th Year');
@@ -72,15 +72,17 @@ export function PortalAuthModal({
 
   function validateEmailForRole(rawEmail: string, role: UserRole): string | null {
     const lower = rawEmail.trim().toLowerCase();
-    if (!lower) return 'Please enter your Maseno University email address.';
+    const basicEmailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!lower) {
+      return role === 'student'
+        ? 'Please enter your personal email address (e.g. example123@gmail.com).'
+        : 'Please enter your Maseno University staff email address.';
+    }
     if (role === 'student') {
-      if (!lower.endsWith('@student.maseno.ac.ke') || lower.length <= '@student.maseno.ac.ke'.length) {
-        return 'Student accounts require a valid @student.maseno.ac.ke email address.';
+      if (!basicEmailRegex.test(lower)) {
+        return 'Please enter a valid personal email address (e.g. example123@gmail.com).';
       }
     } else {
-      if (lower.endsWith('@student.maseno.ac.ke')) {
-        return 'Student emails cannot register in the Lecturer Portal. Use your @maseno.ac.ke staff email.';
-      }
       if (!lower.endsWith('@maseno.ac.ke') || lower.length <= '@maseno.ac.ke'.length) {
         return 'Lecturer accounts require an official @maseno.ac.ke staff email address.';
       }
@@ -184,7 +186,7 @@ export function PortalAuthModal({
               setFeedback({
                 type: 'info',
                 message:
-                  'Registration received. Check your Maseno email to confirm your account before signing in.',
+                  'Registration received. Check your email to confirm your account before signing in.',
               });
             }
           }
@@ -211,7 +213,7 @@ export function PortalAuthModal({
             role: (meta.role as UserRole) ?? roleTab,
             full_name: meta.full_name ?? normalizedEmail.split('@')[0],
             email: normalizedEmail,
-            track: (meta.track as Track) ?? 'Architecture',
+            track: (meta.track as Track) ?? 'Urban and Regional Planning',
             admission_number: meta.admission_number ?? null,
             year_of_study: meta.year_of_study ?? null,
             staff_pf_number: meta.staff_pf_number ?? null,
@@ -240,7 +242,7 @@ export function PortalAuthModal({
         if (existing) {
           setFeedback({
             type: 'error',
-            message: 'An account with this Maseno email already exists in this browser session.',
+            message: 'An account with this email already exists in this browser session.',
           });
           return;
         }
@@ -286,16 +288,16 @@ export function PortalAuthModal({
                 role: 'lecturer',
                 full_name: 'Dr. Tobias Omondi Onyango',
                 email: normalizedEmail,
-                track: 'Architecture',
+                track: 'Urban and Regional Planning',
                 staff_pf_number: 'MSU/PF/1084',
-                academic_title: 'Senior Lecturer · Urban Design',
+                academic_title: 'Senior Lecturer · Urban Design & Spatial Lab Coordinator',
               }
             : {
                 id: `demo-student-${normalizedEmail}`,
                 role: 'student',
                 full_name: 'Faith Chebet Korir',
                 email: normalizedEmail,
-                track: 'Urban & Regional Planning',
+                track: 'Urban and Regional Planning',
                 admission_number: 'URP/00019/022',
                 year_of_study: '4th Year',
               };
@@ -417,7 +419,7 @@ export function PortalAuthModal({
             </div>
 
             <span className="font-mono text-[11px] text-[#398FC9]">
-              {roleTab === 'student' ? '@student.maseno.ac.ke' : '@maseno.ac.ke'}
+              {roleTab === 'student' ? 'Personal Email' : '@maseno.ac.ke'}
             </span>
           </div>
 
@@ -467,7 +469,7 @@ export function PortalAuthModal({
                 htmlFor="auth-email"
                 className="block text-xs font-semibold text-[#202323]"
               >
-                {roleTab === 'student' ? 'Student Email' : 'Staff Email'}
+                {roleTab === 'student' ? 'Personal Email' : 'Staff Email'}
               </label>
               <input
                 id="auth-email"
@@ -477,7 +479,7 @@ export function PortalAuthModal({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={
                   roleTab === 'student'
-                    ? 'name@student.maseno.ac.ke'
+                    ? 'example123@gmail.com'
                     : 'name@maseno.ac.ke'
                 }
                 className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
@@ -500,7 +502,7 @@ export function PortalAuthModal({
                       required
                       value={admissionNumber}
                       onChange={(e) => setAdmissionNumber(e.target.value)}
-                      placeholder="e.g. ARC/00042/023"
+                      placeholder="e.g. URP/00042/023"
                       className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                     />
                   </div>
@@ -540,10 +542,11 @@ export function PortalAuthModal({
                     onChange={(e) => setTrack(e.target.value as Track)}
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   >
-                    <option value="Architecture">Architecture</option>
-                    <option value="Urban & Regional Planning">
-                      Urban &amp; Regional Planning
-                    </option>
+                    {ACADEMIC_TRACKS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </>
@@ -583,10 +586,11 @@ export function PortalAuthModal({
                       onChange={(e) => setTrack(e.target.value as Track)}
                       className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                     >
-                      <option value="Architecture">Architecture</option>
-                      <option value="Urban & Regional Planning">
-                        Urban &amp; Regional Planning
-                      </option>
+                      {ACADEMIC_TRACKS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -632,11 +636,17 @@ export function PortalAuthModal({
 
             {!isSupabaseConfigured && (
               <p className="rounded-md bg-[#F4F5F2] px-3 py-2 text-xs text-[#202323] border border-[#D2D43B]">
-                Preview mode: signing in with any valid{' '}
-                <span className="font-mono font-semibold">
-                  {roleTab === 'student' ? '@student.maseno.ac.ke' : '@maseno.ac.ke'}
-                </span>{' '}
-                email activates a local {roleTab} session.
+                {roleTab === 'student' ? (
+                  <>
+                    Preview mode: signing in with any valid personal email (e.g.{' '}
+                    <span className="font-mono font-semibold">example123@gmail.com</span>) activates a local student session.
+                  </>
+                ) : (
+                  <>
+                    Preview mode: signing in with any valid{' '}
+                    <span className="font-mono font-semibold">@maseno.ac.ke</span> email activates a local lecturer session.
+                  </>
+                )}
               </p>
             )}
 

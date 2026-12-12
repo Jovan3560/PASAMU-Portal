@@ -10,12 +10,13 @@ import {
 } from 'lucide-react';
 import { SEED_LECTURER_UPDATES } from '../data/seedData';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type {
-  LecturerUpdate,
-  StudioProject,
-  Track,
-  UpdateCategory,
-  UserProfile,
+import {
+  ACADEMIC_TRACKS,
+  type LecturerUpdate,
+  type StudioProject,
+  type Track,
+  type UpdateCategory,
+  type UserProfile,
 } from '../types/pasamu';
 import { StudioDiscussionThread } from './StudioDiscussionThread';
 
@@ -71,7 +72,7 @@ export function LecturerUpdatesView({
   const [formCategory, setFormCategory] = useState<UpdateCategory>('Studio Critique Milestone');
   const [formCourseCode, setFormCourseCode] = useState('');
   const [formTrack, setFormTrack] = useState<Track>(
-    currentUser?.track ?? 'Architecture'
+    currentUser?.track ?? 'Urban and Regional Planning'
   );
   const [formContent, setFormContent] = useState('');
   const [posting, setPosting] = useState(false);
@@ -396,8 +397,11 @@ export function LecturerUpdatesView({
                 onChange={(e) => setFormTrack(e.target.value as Track)}
                 className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
               >
-                <option value="Architecture">Architecture</option>
-                <option value="Urban & Regional Planning">Urban &amp; Regional Planning</option>
+                {ACADEMIC_TRACKS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

@@ -131,10 +131,10 @@ export default function App() {
       } else {
         setCurrentUser({
           id: userId,
-          role: (meta.role as UserRole) ?? (email.endsWith('@student.maseno.ac.ke') ? 'student' : 'lecturer'),
+          role: (meta.role as UserRole) ?? (email.endsWith('@maseno.ac.ke') ? 'lecturer' : 'student'),
           full_name: (meta.full_name as string) ?? email.split('@')[0],
           email,
-          track: (meta.track as Track) ?? 'Architecture',
+          track: (meta.track as Track) ?? 'Urban and Regional Planning',
           admission_number: (meta.admission_number as string | undefined) ?? null,
           year_of_study: (meta.year_of_study as UserProfile['year_of_study']) ?? null,
           staff_pf_number: (meta.staff_pf_number as string | undefined) ?? null,

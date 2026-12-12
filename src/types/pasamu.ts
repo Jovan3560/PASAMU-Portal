@@ -1,4 +1,10 @@
-export type Track = 'Architecture' | 'Urban & Regional Planning';
+export const ACADEMIC_TRACKS = [
+  'Urban and Regional Planning',
+  'Geospatial Information Systems',
+  'Disaster Management',
+] as const;
+
+export type Track = (typeof ACADEMIC_TRACKS)[number];
 
 export type YearOfStudy =
   | '1st Year'
@@ -99,6 +105,7 @@ export interface AcademicResource {
   id: string;
   title: string;
   category: ResourceCategory;
+  track?: Track | string | null;
   course_code: string;
   description?: string | null;
   file_url: string;

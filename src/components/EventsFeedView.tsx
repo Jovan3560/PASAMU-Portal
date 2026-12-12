@@ -16,14 +16,18 @@ function normalizePackingList(list: string[] | string | null | undefined): strin
     .filter(Boolean);
 }
 
-function formatEventDate(isoDate: string): {
+function formatEventDate(isoDate?: string | null): {
   monthShort: string;
   dayNum: string;
   yearNum: string;
   fullFormatted: string;
   daysUntil: number;
 } {
-  const [y, m, d] = isoDate.split('-').map(Number);
+  const safeDate =
+    typeof isoDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(isoDate)
+      ? isoDate.slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+  const [y, m, d] = safeDate.split('-').map(Number);
   const dateObj = new Date(y, (m || 1) - 1, d || 1);
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -126,13 +130,15 @@ export function EventsFeedView() {
   }, []);
 
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(events.map((e) => e.category))).filter(Boolean);
+    const unique = Array.from(
+      new Set(events.map((e) => e.category).filter((cat): cat is NonNullable<typeof cat> => Boolean(cat)))
+    );
     return ['All', ...unique];
   }, [events]);
 
   const filteredEvents = useMemo(() => {
     if (selectedCategory === 'All') return events;
-    return events.filter((e) => e.category === selectedCategory);
+    return events.filter((e) => (e.category ?? '') === selectedCategory);
   }, [events, selectedCategory]);
 
   function toggleRsvp(eventId: string) {
@@ -239,10 +245,11 @@ export function EventsFeedView() {
             const dateMeta = formatEventDate(event.event_or_deadline_date);
             const packingItems = normalizePackingList(event.packing_list);
             const isConfirmed = Boolean(rsvpedIds[event.id]);
+            const categoryText = (event.category ?? '').toLowerCase();
             const isApply =
-              event.action_type?.toLowerCase() === 'apply' ||
-              event.category.toLowerCase().includes('career') ||
-              event.category.toLowerCase().includes('competition');
+              (event.action_type ?? '').toLowerCase() === 'apply' ||
+              categoryText.includes('career') ||
+              categoryText.includes('competition');
 
             return (
               <article
@@ -281,12 +288,12 @@ export function EventsFeedView() {
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
                           <span className="font-semibold text-[#236A9F]">
-                            {event.category}
+                            {event.category ?? 'Event'}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="h-3.5 w-3.5 text-[#398FC9]" aria-hidden="true" />
-                            <span>{event.location}</span>
+                            <span>{event.location ?? 'Maseno University'}</span>
                           </span>
                         </div>
 

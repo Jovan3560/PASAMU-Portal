@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Printer, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { DigitalMember, Track, YearOfStudy } from '../types/pasamu';
+import { ACADEMIC_TRACKS, type DigitalMember, type Track, type YearOfStudy } from '../types/pasamu';
 import { PASAMU_LOGO_URL, PasamuEmblem } from './PasamuEmblem';
 
 interface MembershipModalProps {
@@ -11,7 +11,7 @@ interface MembershipModalProps {
   onMemberRegistered: (member: DigitalMember) => void;
 }
 
-const MASENO_EMAIL_SUFFIX = '@student.maseno.ac.ke';
+const PERSONAL_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function generatePasamuId(): string {
   const randomFour = Math.floor(1000 + Math.random() * 9000);
@@ -53,7 +53,7 @@ export function MembershipModal({
   const [fullName, setFullName] = useState('');
   const [admissionNumber, setAdmissionNumber] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
-  const [track, setTrack] = useState<Track>('Architecture');
+  const [track, setTrack] = useState<Track>('Urban and Regional Planning');
   const [yearOfStudy, setYearOfStudy] = useState<YearOfStudy>('3rd Year');
 
   const [submitting, setSubmitting] = useState(false);
@@ -82,9 +82,9 @@ export function MembershipModal({
       return;
     }
 
-    if (!trimmedEmail.endsWith(MASENO_EMAIL_SUFFIX) || trimmedEmail.length <= MASENO_EMAIL_SUFFIX.length) {
+    if (!PERSONAL_EMAIL_REGEX.test(trimmedEmail)) {
       setErrorMsg(
-        `Student email must be a valid Maseno University address ending with ${MASENO_EMAIL_SUFFIX}.`
+        'Please enter a valid personal email address (e.g. example123@gmail.com).'
       );
       return;
     }
@@ -376,7 +376,7 @@ export function MembershipModal({
                     required
                     value={admissionNumber}
                     onChange={(e) => setAdmissionNumber(e.target.value)}
-                    placeholder="e.g. ARC/00042/023"
+                    placeholder="e.g. URP/00042/023"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-mono text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
                 </div>
@@ -386,7 +386,7 @@ export function MembershipModal({
                     htmlFor="mem-email"
                     className="block text-xs font-semibold text-[#202323]"
                   >
-                    Maseno Student Email
+                    Personal Email
                   </label>
                   <input
                     id="mem-email"
@@ -394,7 +394,7 @@ export function MembershipModal({
                     required
                     value={studentEmail}
                     onChange={(e) => setStudentEmail(e.target.value)}
-                    placeholder="name@student.maseno.ac.ke"
+                    placeholder="example123@gmail.com"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   />
                 </div>
@@ -414,10 +414,11 @@ export function MembershipModal({
                     onChange={(e) => setTrack(e.target.value as Track)}
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-[#202323] focus:border-[#398FC9] focus:outline-none focus:ring-2 focus:ring-[#398FC9]/25"
                   >
-                    <option value="Architecture">Architecture</option>
-                    <option value="Urban & Regional Planning">
-                      Urban &amp; Regional Planning
-                    </option>
+                    {ACADEMIC_TRACKS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -444,7 +445,7 @@ export function MembershipModal({
               </div>
 
               <p className="text-xs text-slate-600">
-                Requires an institutional <span className="font-mono text-[#236A9F]">@student.maseno.ac.ke</span> email. Your unique <span className="font-mono font-semibold text-[#202323]">PAS-2026-XXXX</span> digital card is generated immediately upon submission.
+                Use your personal email (e.g. <span className="font-mono text-[#236A9F]">example123@gmail.com</span>). Your unique <span className="font-mono font-semibold text-[#202323]">PAS-2026-XXXX</span> digital card is generated immediately upon submission.
               </p>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">

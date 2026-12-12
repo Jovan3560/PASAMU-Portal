@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Download, FileText, FolderOpen, Search } from 'lucide-react';
 import { SEED_RESOURCES } from '../data/seedData';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import type { AcademicResource, ResourceCategory } from '../types/pasamu';
+import { ACADEMIC_TRACKS, type AcademicResource, type ResourceCategory, type Track } from '../types/pasamu';
 
 const CATEGORY_META: {
   id: 'All' | ResourceCategory;
@@ -32,8 +32,27 @@ export function ResourceVaultView() {
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<'All' | ResourceCategory>('All');
+  const [selectedTrack, setSelectedTrack] = useState<'All' | Track>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
+
+  function resolveResourceTrack(res: AcademicResource): Track {
+    if (
+      res.track === 'Urban and Regional Planning' ||
+      res.track === 'Geospatial Information Systems' ||
+      res.track === 'Disaster Management'
+    ) {
+      return res.track;
+    }
+    const code = (res.course_code ?? '').toUpperCase();
+    if (res.category === 'GIS_Data' || code.includes('GIS')) {
+      return 'Geospatial Information Systems';
+    }
+    if (code.includes('DMG') || (res.title ?? '').toLowerCase().includes('disaster')) {
+      return 'Disaster Management';
+    }
+    return 'Urban and Regional Planning';
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -89,9 +108,12 @@ export function ResourceVaultView() {
       if (selectedCategory !== 'All' && res.category !== selectedCategory) {
         return false;
       }
+      if (selectedTrack !== 'All' && resolveResourceTrack(res) !== selectedTrack) {
+        return false;
+      }
       if (query) {
-        const matchCourse = res.course_code.toLowerCase().includes(query);
-        const matchTitle = res.title.toLowerCase().includes(query);
+        const matchCourse = (res.course_code ?? '').toLowerCase().includes(query);
+        const matchTitle = (res.title ?? '').toLowerCase().includes(query);
         const matchDesc = (res.description ?? '').toLowerCase().includes(query);
         if (!matchCourse && !matchTitle && !matchDesc) {
           return false;
@@ -99,7 +121,7 @@ export function ResourceVaultView() {
       }
       return true;
     });
-  }, [resources, selectedCategory, searchQuery]);
+  }, [resources, selectedCategory, selectedTrack, searchQuery]);
 
   const groupedResources = useMemo(() => {
     const groups = new Map<ResourceCategory, AcademicResource[]>();
@@ -117,7 +139,8 @@ export function ResourceVaultView() {
       setDownloadedId((prev) => (prev === resource.id ? null : prev));
     }, 2000);
 
-    if (resource.file_url.startsWith('#')) {
+    const targetUrl = resource.file_url ?? '#';
+    if (targetUrl.startsWith('#')) {
       const content = [
         'PASAMU — ACADEMIC & SPATIAL RESOURCE VAULT',
         'Maseno University School of Planning & Architecture',
@@ -219,6 +242,30 @@ export function ResourceVaultView() {
             />
           </div>
         </div>
+
+        <div
+          className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3"
+          role="group"
+          aria-label="Filter resources by academic track"
+        >
+          {(['All', ...ACADEMIC_TRACKS] as const).map((track) => {
+            const active = selectedTrack === track;
+            return (
+              <button
+                key={track}
+                type="button"
+                onClick={() => setSelectedTrack(track)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#398FC9] ${
+                  active
+                    ? 'bg-[#236A9F] text-white'
+                    : 'bg-[#F4F5F2] text-[#202323] hover:bg-slate-200/70'
+                }`}
+              >
+                {track === 'All' ? 'All Tracks' : track}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {loading ? (
@@ -243,6 +290,7 @@ export function ResourceVaultView() {
             type="button"
             onClick={() => {
               setSelectedCategory('All');
+              setSelectedTrack('All');
               setSearchQuery('');
             }}
             className="mt-4 rounded-md border border-[#398FC9] bg-white px-4 py-2 text-xs font-semibold text-[#398FC9] hover:bg-[#398FC9]/10"
@@ -285,6 +333,8 @@ export function ResourceVaultView() {
                             <span className="font-mono font-semibold text-[#236A9F] tabular-nums">
                               {resource.course_code}
                             </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{resolveResourceTrack(resource)}</span>
                             <span aria-hidden="true">·</span>
                             <span>{CATEGORY_LABEL_MAP[resource.category]}</span>
                             {resource.file_format && (

@@ -32,14 +32,15 @@ export function ProjectPlate({
     );
   }
 
-  const isPlanning = track === 'Urban & Regional Planning';
+  const isPlanning = track === 'Urban and Regional Planning';
+  const isGis = track === 'Geospatial Information Systems';
 
   return (
     <div
       className={`relative overflow-hidden bg-[#F4F5F2] flex items-center justify-center ${className}`}
       aria-label={alt}
     >
-      {/* Architectural drafting plate fallback / bespoke vector drawing */}
+      {/* Spatial & planning drafting plate fallback / bespoke vector drawing */}
       <svg
         viewBox="0 0 400 300"
         className="h-full w-full text-[#398FC9]/20"
@@ -66,23 +67,33 @@ export function ProjectPlate({
           fill={`url(#grid-${courseCode.replace(/\s+/g, '')})`}
         />
         {isPlanning ? (
-          <g stroke="#236A9F" strokeOpacity="0.38" strokeWidth="1.2">
+          <g stroke="#236A9F" strokeOpacity="0.4" strokeWidth="1.2">
             <path d="M 30 220 Q 120 150 200 185 T 370 110" />
             <path d="M 30 245 Q 130 180 215 210 T 370 140" />
             <path d="M 30 190 Q 115 115 190 155 T 370 80" />
-            <circle cx="195" cy="175" r="48" stroke="#58A75B" strokeOpacity="0.6" strokeDasharray="4 4" />
-            <circle cx="195" cy="175" r="7" fill="#D2D43B" fillOpacity="0.85" />
+            <circle cx="195" cy="175" r="48" stroke="#58A75B" strokeOpacity="0.65" strokeDasharray="4 4" />
+            <circle cx="195" cy="175" r="7" fill="#D2D43B" fillOpacity="0.9" />
             <line x1="70" y1="60" x2="330" y2="240" strokeDasharray="3 3" />
           </g>
+        ) : isGis ? (
+          <g stroke="#236A9F" strokeOpacity="0.42" strokeWidth="1.2">
+            <polygon points="80,210 155,95 255,125 320,215 195,245" fill="#398FC9" fillOpacity="0.08" />
+            <line x1="155" y1="95" x2="195" y2="245" strokeDasharray="3 3" />
+            <line x1="80" y1="210" x2="255" y2="125" stroke="#58A75B" strokeOpacity="0.6" />
+            <circle cx="155" cy="95" r="4.5" fill="#236A9F" />
+            <circle cx="255" cy="125" r="4.5" fill="#58A75B" />
+            <circle cx="195" cy="245" r="4.5" fill="#D2D43B" />
+            <circle cx="80" cy="210" r="4" fill="#398FC9" />
+            <circle cx="320" cy="215" r="4" fill="#398FC9" />
+          </g>
         ) : (
-          <g stroke="#236A9F" strokeOpacity="0.38" strokeWidth="1.2">
-            <rect x="85" y="75" width="230" height="150" />
-            <line x1="85" y1="130" x2="315" y2="130" />
-            <line x1="175" y1="75" x2="175" y2="225" />
-            <line x1="255" y1="75" x2="255" y2="225" />
-            <path d="M 175 130 A 45 45 0 0 1 220 175" stroke="#398FC9" strokeOpacity="0.7" />
-            <line x1="175" y1="175" x2="220" y2="175" stroke="#398FC9" strokeOpacity="0.7" />
-            <line x1="65" y1="245" x2="335" y2="245" strokeOpacity="0.25" />
+          <g stroke="#236A9F" strokeOpacity="0.4" strokeWidth="1.2">
+            <circle cx="200" cy="150" r="32" stroke="#D2D43B" strokeWidth="2" />
+            <circle cx="200" cy="150" r="64" stroke="#398FC9" strokeDasharray="5 4" />
+            <circle cx="200" cy="150" r="96" stroke="#58A75B" strokeOpacity="0.55" strokeDasharray="3 3" />
+            <line x1="80" y1="150" x2="320" y2="150" strokeOpacity="0.35" />
+            <line x1="200" y1="40" x2="200" y2="260" strokeOpacity="0.35" />
+            <circle cx="200" cy="150" r="6" fill="#236A9F" />
           </g>
         )}
       </svg>
@@ -107,7 +118,7 @@ interface LeaderAvatarProps {
 export function LeaderAvatar({ src, name, role }: LeaderAvatarProps) {
   const [hasError, setHasError] = useState(false);
 
-  const initials = name
+  const initials = (name ?? '')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
